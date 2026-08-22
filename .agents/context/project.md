@@ -44,6 +44,19 @@ npm run lint                # lints all workspaces
 ## Status
 
 Split into `apps/frontend` + `apps/backend` from the initial `create-next-app`
-scaffold. Backend is a bare Express skeleton (`/health` only) — no real routes
-yet. Frontend and backend don't talk to each other yet; wire up API calls
-(base URL, CORS already enabled backend-side) as features land.
+scaffold. Backend now serves `/api/receipts` (list/detail/create) backed by a
+deterministic rules engine (`apps/backend/src/services/rulesEngine.ts`,
+mirrors `reglas_negocio.json`). Frontend shows a dashboard: receipt list with
+decision badges + stats, and a per-receipt detail view.
+
+**Important — stack mismatch with the team's actual hackathon plan:**
+`context/CONTEXTO-PROYECTO.md` (source of truth from the team, see there for
+full detail) specifies **Python + Flask/FastAPI + tetherto-qvac-sdk (local
+inference, no cloud AI)** and a plain-HTML frontend — not this TypeScript
+Next.js/Express monorepo. This was a known, explicit decision to keep the
+existing TS stack rather than restart in Python — flagged, not silently
+ignored. The rules engine here is deliberately still pure code (no LLM call)
+to stay as close as possible to the team's "deterministic decision, LLM only
+extracts/explains" design, but there's no real OCR/QVAC integration — receipts
+are seeded mock data. If the team later reconciles on one stack, expect this
+repo to need one.
