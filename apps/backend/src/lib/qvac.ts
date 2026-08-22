@@ -1,15 +1,16 @@
 /**
- * Fase 2 — structures raw OCR text into {proveedor,fecha,monto,categoria,
- * items} via QVAC Text Generation. This is the ONLY place the LLM touches
- * the decision pipeline — it extracts and (elsewhere) drafts the
- * explanation sentence; it never decides aprobado/revisar/rechazado, that's
- * rulesEngine.ts's job (§5, CONTEXTO-PROYECTO.md).
- *
- * Uses native structured output (responseFormat: json_schema) instead of
- * prompt-and-hope — llama.cpp enforces the schema via GBNF, so malformed
- * JSON is a model-crash case, not a routine one. Still retries once (per
- * the Fase 2 spec: "reintento simple, si falla → No pude leer con
- * confianza") for that edge.
+ * QVAC Text Generation, used two ways — both non-decisional:
+ *  - Fase 2: structures raw OCR text into {proveedor,fecha,monto,categoria,
+ *    items}, via native structured output (responseFormat: json_schema —
+ *    llama.cpp enforces the schema via GBNF, so malformed JSON is a
+ *    model-crash case, not a routine one; still retries once per the Fase 2
+ *    spec for that edge).
+ *  - Fase 3: rewords a rules-engine decision into a natural-language
+ *    explanation sentence (draftExplanation).
+ * The LLM never decides aprobado/revisar/rechazado — that's
+ * rulesEngine.ts's job (§5, CONTEXTO-PROYECTO.md). Both uses share one
+ * cached model (loadExtractionModel) — only one 4B model loaded at a time,
+ * per the RAM budget in §12.
  */
 import {
   loadModel,
@@ -65,6 +66,13 @@ async function runExtraction(modelId: string, ocrText: string): Promise<string> 
   const run = completion({
     modelId,
     stream: false,
+    // No caching — each receipt is an independent request, not a
+    // conversation turn. Without this, repeated calls against the same
+    // loaded modelId were observed to accumulate context and eventually
+    // hit CONTEXT_OVERFLOW after a handful of receipts (found by running
+    // the full pipeline over the 5 fixtures, not assumed).
+    kvCache: false,
+    generationParams: { predict: 512 },
     history: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: ocrText },
@@ -146,4 +154,48 @@ export async function structureReceipt(
     extracted.categoria !== null;
 
   return { extracted, extractionConfident, rawModelOutput: rawOutput };
+}
+
+const EXPLANATION_SYSTEM_PROMPT = `Sos un redactor de explicaciones para un sistema de aprobación de gastos de un ecommerce.
+Te doy un hecho ya decidido por código (una regla de negocio, no vos) — tu única tarea es
+reescribirlo como UNA sola frase clara en español, que una persona pueda validar en 5 segundos.
+
+Reglas:
+- Una sola frase. Sin preámbulo, sin "claro", sin explicar que sos una IA.
+- No agregues datos que no estén en el hecho que te paso.
+- No cambies el resultado ni sugieras uno distinto — solo lo redactás mejor.`;
+
+/**
+ * Rewords a rules-engine `reason` (a plain-code fact) into one natural
+ * sentence — reuses the extraction model (same 4B budget, per
+ * CONTEXTO-PROYECTO.md §12 RAM note: only one 4B model loaded at a time).
+ * The LLM never sees the raw rules or receives the decision as something
+ * to make — only as something already made, to phrase.
+ */
+export async function draftExplanation(
+  reason: string,
+  modelId?: string,
+): Promise<string> {
+  const id = modelId ?? (await loadExtractionModel());
+  const run = completion({
+    modelId: id,
+    stream: false,
+    // QWEN3_4B_INST is a thinking model — without this, contentText
+    // includes the raw <think>...</think> reasoning block (found by
+    // actually running it, not assumed). captureThinking splits it into
+    // thinkingText separately so contentText is just the clean sentence.
+    captureThinking: true,
+    // See runExtraction — same context-accumulation issue, same fix.
+    kvCache: false,
+    generationParams: { predict: 512 },
+    history: [
+      { role: "system", content: EXPLANATION_SYSTEM_PROMPT },
+      { role: "user", content: reason },
+    ],
+  });
+  const result = await run.final;
+  const text = result.contentText.trim();
+  // Fall back to the raw reason if the model returns nothing usable —
+  // never leave a receipt without an explanation.
+  return text.length > 0 ? text : reason;
 }

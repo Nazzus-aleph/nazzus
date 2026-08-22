@@ -8,7 +8,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import type { Decision, ExtractedData } from "../types/receipt.js";
+import type { Decision, DecisionStatus, ExtractedData } from "../types/receipt.js";
+import { draftExplanation } from "../lib/qvac.js";
 
 interface ReglasNegocio {
   proveedores_autorizados: string[];
@@ -24,10 +25,18 @@ const PROVEEDORES_AUTORIZADOS = new Set(reglas.proveedores_autorizados);
 const LIMITES_POR_CATEGORIA: Record<string, number> =
   reglas.limites_por_categoria;
 
-export function evaluateReceipt(
+interface RuleOutcome {
+  status: DecisionStatus;
+  /** Short factual note — what the code decided and why, in plain terms.
+   *  Used both as the fallback template explanation and as the fact the
+   *  LLM is handed to phrase naturally (never asked to decide from). */
+  reason: string;
+}
+
+function decide(
   extracted: ExtractedData,
   extractionConfident: boolean,
-): Decision {
+): RuleOutcome {
   if (
     !extractionConfident ||
     extracted.proveedor === null ||
@@ -36,7 +45,7 @@ export function evaluateReceipt(
   ) {
     return {
       status: "no_pude_leer",
-      explanation:
+      reason:
         "No se pudo extraer el proveedor y/o el monto con confianza suficiente — se marca para revisión manual en vez de forzar una decisión.",
     };
   }
@@ -47,35 +56,64 @@ export function evaluateReceipt(
   if (!PROVEEDORES_AUTORIZADOS.has(proveedor)) {
     return {
       status: "revisar",
-      explanation: `"${proveedor}" no está en la lista de proveedores autorizados — se recomienda revisión antes de aprobar.`,
+      reason: `"${proveedor}" no está en la lista de proveedores autorizados — se recomienda revisión antes de aprobar.`,
     };
   }
 
   if (limite === undefined) {
     return {
       status: "revisar",
-      explanation: `La categoría "${categoria}" no tiene un límite definido en reglas_negocio.json — se recomienda revisión.`,
+      reason: `La categoría "${categoria}" no tiene un límite definido en reglas_negocio.json — se recomienda revisión.`,
     };
   }
 
   if (monto > limite * 2) {
     return {
       status: "rechazado",
-      explanation: `El gasto de ${formatMonto(monto)} en ${categoria} supera el doble del límite (${formatMonto(limite)}) para esta categoría.`,
+      reason: `El gasto de ${formatMonto(monto)} en ${categoria} supera el doble del límite (${formatMonto(limite)}) para esta categoría.`,
     };
   }
 
   if (monto > limite) {
     return {
       status: "revisar",
-      explanation: `El gasto de ${formatMonto(monto)} en ${categoria} supera el límite de ${formatMonto(limite)} para esta categoría, se recomienda revisión.`,
+      reason: `El gasto de ${formatMonto(monto)} en ${categoria} supera el límite de ${formatMonto(limite)} para esta categoría, se recomienda revisión.`,
     };
   }
 
   return {
     status: "aprobado",
-    explanation: `"${proveedor}" es un proveedor autorizado y el monto de ${formatMonto(monto)} está dentro del límite de ${categoria} (${formatMonto(limite)}).`,
+    reason: `"${proveedor}" es un proveedor autorizado y el monto de ${formatMonto(monto)} está dentro del límite de ${categoria} (${formatMonto(limite)}).`,
   };
+}
+
+/**
+ * Synchronous, template-explanation version — no LLM call. Used for mock
+ * data (receiptsService.ts) and anywhere a fast, deterministic-text result
+ * is enough. `reason` doubles as `explanation` here.
+ */
+export function evaluateReceipt(
+  extracted: ExtractedData,
+  extractionConfident: boolean,
+): Decision {
+  const { status, reason } = decide(extracted, extractionConfident);
+  return { status, explanation: reason };
+}
+
+/**
+ * Real-pipeline version — same deterministic `decide()`, but the
+ * explanation sentence is phrased by QVAC Text Generation
+ * (`draftExplanation`) instead of the fixed template. The LLM only rewords
+ * `reason`; it never sees the raw rules or gets to change `status`.
+ */
+export async function evaluateReceiptWithExplanation(
+  extracted: ExtractedData,
+  extractionConfident: boolean,
+  modelId?: string,
+): Promise<Decision> {
+  const { status, reason } = decide(extracted, extractionConfident);
+  const explanation = await draftExplanation(reason, modelId);
+  return { status, explanation };
 }
 
 function formatMonto(monto: number): string {

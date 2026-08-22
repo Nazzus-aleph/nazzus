@@ -112,10 +112,51 @@ npm run lint                # lints all workspaces
     confident-but-wrong monto like this one against a real purchase order.
     Fase 3 needs to actually wire that check in, not just have the endpoint.
 
-**Not done yet** (Fase 3, issue #7 on the
-[GitHub Project](https://github.com/orgs/Nazzus-aleph/projects/1)): wiring
-the rules engine to cross-check against real WooCommerce orders (today it
-only checks `reglas_negocio.json`) — see the Fase 2 finding above for why
-this matters, not just why it was planned. Receipts on the dashboard are
-still seeded mock data — none of the OCR/structure pipeline above is wired
-into `/api/receipts` yet (that's Fase 5, full integration).
+## Status — Fase 3 (Motor de reglas + explicación) done
+
+- `rulesEngine.ts` split: `decide()` is the shared deterministic core;
+  `evaluateReceipt()` (sync, template explanation, unchanged — still what
+  the mock dashboard data uses) and `evaluateReceiptWithExplanation()`
+  (async, LLM-drafted explanation via `draftExplanation` in `lib/qvac.ts`)
+  both wrap it. The LLM only rewords `decide()`'s factual `reason` into one
+  natural sentence — it never sees the raw rules or gets to change `status`.
+- `npm run qvac:decision-test` runs the full OCR → structure → rules →
+  explanation pipeline over the 5 fixtures, writes
+  `fixtures/decision-results.md`.
+- **Two real bugs found and fixed while building this — both matter beyond
+  this repo, worth knowing before writing more QVAC completion() code:**
+  1. **QWEN3_4B_INST is a thinking model.** Without `captureThinking: true`,
+     `result.contentText` includes the raw `<think>...</think>` block —
+     a wall of reasoning text ends up as the "explanation". Fix: pass
+     `captureThinking: true`; `contentText` is then just the clean answer.
+  2. **Context accumulates across `completion()` calls against the same
+     loaded modelId, even with `kvCache` omitted** (the docs read like
+     omitted = stateless, it isn't in practice). Running the pipeline over
+     the 5 fixtures hit `CONTEXT_OVERFLOW` on receipt #2 before this fix.
+     Fix: pass `kvCache: false` explicitly + bound `generationParams.predict`
+     (was defaulting to `-1`/unbounded) on every completion call. Both are
+     now in `lib/qvac.ts` (`runExtraction`, `draftExplanation`) — don't add
+     a new completion() call elsewhere without the same two params.
+- **Result: `no_pude_leer` and `revisar` reached (2/4 states) in this run.**
+  `aprobado`/`rechazado` didn't come up — not because the rules engine can't
+  produce them (proven reachable via the mock dashboard data, Fase 0/1
+  work), but because the LLM's sampling is non-deterministic and these 5
+  synthetic fixtures don't reliably land in those buckets every run (case
+  04 correctly flagged "Mercado Libre" ≠ "Mercado Libre - Comisiones" —
+  exact-match strictness working as designed, but it means small
+  OCR/extraction wording differences swing the outcome). Real photos
+  (replacing the synthetic fixtures, still owed per Fase 1) will likely
+  behave more consistently than these renders.
+
+**Not done yet** (Fase 5, full integration — no issue filed yet): wiring the
+real OCR → structure → rules pipeline into `/api/receipts` (still seeded
+mock data) and adding the WooCommerce cross-reference. On that second
+point: re-checked the semantics before building anything — WooCommerce
+`orders` here are the store's *sales* orders (money coming in from
+customers), while receipts are the business's *expenses* (money going out
+to suppliers/ad platforms). There's no natural join key between the two
+(a receipt's proveedor doesn't correspond to a customer billing name on an
+order). Flagging this now rather than building a match function that
+doesn't actually mean anything — worth a real conversation with the team
+before Fase 5 about what "cross-check against WooCommerce" should
+concretely compare.
