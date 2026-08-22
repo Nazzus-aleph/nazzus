@@ -5,13 +5,15 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "NODE_OPTIONS=--use-system-ca tsx watch --env-file-if-exists=.env.local src/index.ts",
     "build": "tsc -p tsconfig.json && mkdir -p dist/data && cp src/data/*.json dist/data/",
-    "start": "node dist/index.js",
+    "start": "NODE_OPTIONS=--use-system-ca node --env-file-if-exists=.env.local dist/index.js",
+    "qvac:hello": "tsx scripts/qvac-hello-world.ts",
     "lint": "eslint ."
   },
   "dependencies": {
     "@qvac/sdk": "^0.17.1",
+    "@woocommerce/woocommerce-rest-api": "^1.0.2",
     "cors": "^2.8.5",
     "express": "^4.21.2"
   },
