@@ -10,6 +10,7 @@
     "start": "NODE_OPTIONS=--use-system-ca node --env-file-if-exists=.env.local dist/index.js",
     "qvac:hello": "tsx scripts/qvac-hello-world.ts",
     "qvac:ocr-test": "tsx scripts/qvac-ocr-test.ts",
+    "qvac:structure-test": "tsx scripts/qvac-structure-test.ts",
     "lint": "eslint ."
   },
   "dependencies": {

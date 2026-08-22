@@ -85,10 +85,37 @@ npm run lint                # lints all workspaces
   track brief asks for, and validates the 4th decision state ("No pude leer
   con confianza") as a real confidence-threshold gate, not just a label.
 
-**Not done yet** (Fases 2-3, issues #6-#7 on the
-[GitHub Project](https://github.com/orgs/Nazzus-aleph/projects/1)):
-structuring OCR output into `{proveedor,fecha,monto,categoria,items}` via
-QVAC Text Generation, and wiring the rules engine to compare against real
-WooCommerce orders (today it only checks `reglas_negocio.json`). Receipts on
-the dashboard are still seeded mock data — the fixtures/OCR output above
-aren't wired into `/api/receipts` yet.
+## Status — Fase 2 (Estructurar datos) done
+
+- `src/lib/qvac.ts` — `structureReceipt(ocrText)`: QWEN3_4B_INST_Q4_K_M +
+  native structured output (`responseFormat: json_schema`, GBNF-enforced by
+  llama.cpp) instead of prompt-and-parse. JSON was never malformed across the
+  test run — 0 retries needed — because the schema constrains generation,
+  not just requests it. The one-retry fallback from the Fase 2 spec is still
+  there for the model-crash case, just never triggered.
+- `npm run qvac:structure-test` runs the full OCR → structure pipeline over
+  the 5 fixtures, writes `fixtures/structured-results.md`.
+- **Result — read carefully, it's not a clean 3/5:**
+  - 01 mercadería, 04 comisión marketplace: correct, confident ✅
+  - 05 mala luz: correctly all-null (OCR itself already failed in Fase 1) ✅
+  - 02 envío: proveedor came back `null` even though "CORREO NACIONAL" was
+    plainly in the OCR text — a conservative miss, not a hallucination, but
+    real recall lost.
+  - 03 publicidad: **`extractionConfident: true` with wrong data**
+    (proveedor "nazzus-hackathon", monto 59) — the OCR itself garbled the
+    source ("CRC 000'59" instead of "65,000") and the model faithfully
+    extracted the garbage. `extractionConfident` is a *structural* gate (are
+    proveedor/monto/categoria non-null?), not a semantic-correctness one —
+    bad OCR can still produce a "confident" wrong answer.
+  - This is exactly why the WooCommerce cross-reference (Fase 0,
+    `/api/pedidos`) isn't cosmetic: it's the mechanism that would catch a
+    confident-but-wrong monto like this one against a real purchase order.
+    Fase 3 needs to actually wire that check in, not just have the endpoint.
+
+**Not done yet** (Fase 3, issue #7 on the
+[GitHub Project](https://github.com/orgs/Nazzus-aleph/projects/1)): wiring
+the rules engine to cross-check against real WooCommerce orders (today it
+only checks `reglas_negocio.json`) — see the Fase 2 finding above for why
+this matters, not just why it was planned. Receipts on the dashboard are
+still seeded mock data — none of the OCR/structure pipeline above is wired
+into `/api/receipts` yet (that's Fase 5, full integration).
