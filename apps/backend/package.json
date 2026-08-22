@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json && mkdir -p dist/data && cp src/data/*.json dist/data/",
     "start": "NODE_OPTIONS=--use-system-ca node --env-file-if-exists=.env.local dist/index.js",
     "qvac:hello": "tsx scripts/qvac-hello-world.ts",
+    "qvac:ocr-test": "tsx scripts/qvac-ocr-test.ts",
     "lint": "eslint ."
   },
   "dependencies": {
