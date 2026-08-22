@@ -25,12 +25,20 @@ not those.
 - `.agents/skills/` — reusable task playbooks (`SKILL.md` per folder). Check
   here before doing multi-step or repeated tasks; add new ones as they come up.
 
+## Monorepo
+
+`apps/frontend` (Next.js) and `apps/backend` (Express) are separate npm
+workspaces — see `.agents/context/project.md` for the full layout.
+
 ## Commands
 
 ```bash
-npm run dev      # start dev server
-npm run build    # production build
-npm run lint     # eslint
+npm install                # root — installs both workspaces
+npm run dev:frontend       # Next.js dev server
+npm run dev:backend        # Express dev server, port 4000
+npm run build:frontend
+npm run build:backend
+npm run lint                # lints all workspaces
 ```
 
 ## Ground rules
