@@ -6,12 +6,30 @@
 
 ## Stack
 
-Monorepo, npm workspaces (`apps/*`).
+Monorepo, npm workspaces (`apps/*`). Matches the team's updated plan in
+`context/CONTEXTO-PROYECTO.md` (PDF version — TypeScript + Next.js +
+`@qvac/sdk`, not the earlier Python/Flask draft).
 
 - **Frontend** (`apps/frontend`): Next.js 16 (App Router, `src/` layout),
   React 19, TypeScript, Tailwind CSS v4.
 - **Backend** (`apps/backend`): Express + TypeScript, runs via `tsx`, builds
-  with `tsc`. Exposes `GET /health`.
+  with `tsc`. QVAC processing and the WooCommerce connection live here —
+  server-side/Node only, per the team's non-negotiable rule (never in a
+  `"use client"` component).
+  - `@qvac/sdk` — local inference (OCR + Text Generation), no cloud calls.
+    `npm run qvac:hello` (from `apps/backend`) runs a real local
+    load-model → completion → unload smoke test.
+  - `@woocommerce/woocommerce-rest-api` — `src/lib/woocommerce.ts` wraps it;
+    `GET /api/pedidos` returns real orders, for cross-checking receipts
+    against actual purchase orders (the track's flagship ask, not a mocked
+    comparison). Local WooCommerce dev site: `chemas` (DDEV, see the
+    juanpredev/chemas project) — `.env.local` (gitignored) holds
+    `WOO_URL`/`WOO_CONSUMER_KEY`/`WOO_CONSUMER_SECRET`, generated via
+    `wp eval` (WooCommerce's own key-hashing, see git history for the
+    one-off command — `wp wc key` doesn't exist as a CLI subcommand).
+  - Node must load with `--use-system-ca` (`npm run dev`/`start` already do)
+    so it trusts ddev's local mkcert CA over HTTPS without disabling TLS
+    verification.
 
 ## Structure
 
@@ -41,22 +59,19 @@ npm run build:backend
 npm run lint                # lints all workspaces
 ```
 
-## Status
+## Status — Fase 0 (Setup) done
 
-Split into `apps/frontend` + `apps/backend` from the initial `create-next-app`
-scaffold. Backend now serves `/api/receipts` (list/detail/create) backed by a
-deterministic rules engine (`apps/backend/src/services/rulesEngine.ts`,
-mirrors `reglas_negocio.json`). Frontend shows a dashboard: receipt list with
-decision badges + stats, and a per-receipt detail view.
+- `apps/frontend` + `apps/backend` split, dashboard shows receipt list with
+  decision badges/stats + per-receipt detail (`/api/receipts`, mock data,
+  deterministic rules engine mirroring `reglas_negocio.json` — LLM never
+  decides, only extracts/explains, per the team's design).
+- `@qvac/sdk` installed and proven working locally (`npm run qvac:hello`).
+- WooCommerce connected for real: `chemas` DDEV site has products + 3 test
+  orders, REST API keys generated, `GET /api/pedidos` returns them.
 
-**Important — stack mismatch with the team's actual hackathon plan:**
-`context/CONTEXTO-PROYECTO.md` (source of truth from the team, see there for
-full detail) specifies **Python + Flask/FastAPI + tetherto-qvac-sdk (local
-inference, no cloud AI)** and a plain-HTML frontend — not this TypeScript
-Next.js/Express monorepo. This was a known, explicit decision to keep the
-existing TS stack rather than restart in Python — flagged, not silently
-ignored. The rules engine here is deliberately still pure code (no LLM call)
-to stay as close as possible to the team's "deterministic decision, LLM only
-extracts/explains" design, but there's no real OCR/QVAC integration — receipts
-are seeded mock data. If the team later reconciles on one stack, expect this
-repo to need one.
+**Not done yet** (Fases 1-3, issues #5-#7 on the
+[GitHub Project](https://github.com/orgs/Nazzus-aleph/projects/1)): actual
+OCR on a receipt image, structuring the OCR output into
+`{proveedor,fecha,monto,categoria,items}`, and wiring the rules engine to
+compare against real WooCommerce orders (today it only checks
+`reglas_negocio.json`). Receipts on the dashboard are still seeded mock data.
