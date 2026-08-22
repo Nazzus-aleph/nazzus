@@ -18,3 +18,16 @@ export async function getReceipt(
   if (!res.ok) throw new Error(`Failed to load receipt: ${res.status}`);
   return res.json();
 }
+
+export async function uploadReceipt(
+  file: File,
+): Promise<ReceiptWithDecision> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_URL}/api/receipts/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error(`Failed to upload receipt: ${res.status}`);
+  return res.json();
+}
