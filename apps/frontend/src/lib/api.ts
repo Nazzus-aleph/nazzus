@@ -40,12 +40,27 @@ export interface ChatAnswer {
   sources: Array<{ content: string; score: number }>;
 }
 
+// Local LLM inference on CPU can genuinely take minutes (RAG context +
+// thinking model). Without an abort timeout, a slow response — or the dev
+// backend restarting mid-request — leaves this fetch pending forever, which
+// leaves the chat page's `sending` state stuck true and the input disabled
+// with no error and no way to recover short of reloading the page. Found by
+// actually hitting this, not assumed.
+const CHAT_TIMEOUT_MS = 5 * 60 * 1000;
+
 export async function sendChatMessage(message: string): Promise<ChatAnswer> {
-  const res = await fetch(`${API_URL}/api/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
-  });
-  if (!res.ok) throw new Error(`Failed to send message: ${res.status}`);
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), CHAT_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_URL}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`Failed to send message: ${res.status}`);
+    return res.json();
+  } finally {
+    clearTimeout(timeout);
+  }
 }

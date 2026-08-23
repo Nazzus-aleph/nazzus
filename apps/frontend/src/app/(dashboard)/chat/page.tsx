@@ -40,12 +40,15 @@ export default function ChatPage() {
           sources,
         },
       ]);
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "AbortError";
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: "Falló la conexión con el chatbot — verificá que el backend esté corriendo.",
+          text: timedOut
+            ? "La consulta tardó demasiado y se canceló — el modelo corriendo local puede ser lento. Probá de nuevo con una pregunta más corta."
+            : "Falló la conexión con el chatbot — verificá que el backend esté corriendo.",
         },
       ]);
     } finally {
@@ -96,7 +99,9 @@ export default function ChatPage() {
             </div>
           ))}
           {sending && (
-            <p className="text-sm text-gray-400">Pensando…</p>
+            <p className="text-sm text-gray-400">
+              Pensando… (el modelo corre local, puede tardar unos minutos)
+            </p>
           )}
         </div>
 
@@ -107,7 +112,7 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Escribí tu pregunta…"
             disabled={sending}
-            className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm focus:border-gray-400 focus:outline-none"
+            className="flex-1 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none"
           />
           <button
             type="submit"
