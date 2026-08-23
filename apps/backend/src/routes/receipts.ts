@@ -1,11 +1,18 @@
 import { Router } from "express";
+import multer from "multer";
 import {
   addReceipt,
   getReceipt,
   listReceipts,
 } from "../services/receiptsService.js";
+import { mockExtract } from "../services/mockExtractor.js";
 
 export const receiptsRouter = Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // GET /api/receipts — list, for the dashboard's decision panel + stats
 receiptsRouter.get("/", (_req, res) => {
@@ -35,6 +42,27 @@ receiptsRouter.post("/", (req, res) => {
     fileName,
     extracted,
     Boolean(extractionConfident),
+  );
+  res.status(201).json(receipt);
+});
+
+// POST /api/receipts/upload — accepts a real file upload (photo/PDF of a
+// receipt) from the web form. Extraction is mocked (mockExtractor.ts,
+// standing in for QVAC OCR + text generation) until Juanpredev's real
+// integration lands; the decision itself still goes through the same
+// deterministic rules engine as every other receipt.
+receiptsRouter.post("/upload", upload.single("file"), (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: "file is required" });
+    return;
+  }
+  const { extracted, extractionConfident } = mockExtract(
+    req.file.originalname,
+  );
+  const receipt = addReceipt(
+    req.file.originalname,
+    extracted,
+    extractionConfident,
   );
   res.status(201).json(receipt);
 });
