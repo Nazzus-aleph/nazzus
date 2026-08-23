@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Chatbot sobre WooCommerce (RAG) — NO es parte de la submission del track
- * ReciboIA. Ver .agents/context/project.md.
+ * Chatbot (RAG) sobre los recibos subidos + WooCommerce cuando hay datos
+ * disponibles — NO es parte de la submission del track ReciboIA. Ver
+ * .agents/context/project.md.
  */
 import { useState } from "react";
 import { sendChatMessage } from "@/lib/api";
@@ -54,13 +55,14 @@ export default function ChatPage() {
 
   return (
     <>
-      <Topbar title="Chat — WooCommerce" />
+      <Topbar title="Chat — Recibos y WooCommerce" />
       <main className="flex h-[calc(100vh-73px)] flex-col p-6">
         <div className="flex-1 space-y-4 overflow-y-auto rounded-lg border border-gray-200 bg-white p-4">
           {messages.length === 0 && (
             <p className="text-sm text-gray-400">
-              Preguntá sobre productos o pedidos — ej. &quot;¿tienen
-              camisetas del Barcelona?&quot;
+              Preguntá sobre los recibos subidos (ej. &quot;¿cuánto gastamos
+              en publicidad?&quot;) o, si hay datos sincronizados, sobre
+              productos y pedidos de WooCommerce.
             </p>
           )}
           {messages.map((m, i) => (

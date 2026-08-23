@@ -49,11 +49,39 @@ Si el texto no alcanza para determinar proveedor, fecha, monto o categoria con c
 NUNCA inventes un proveedor, fecha o monto que no este claramente presente en el texto — es preferible null a un dato adivinado.`;
 
 let cachedModelId: string | null = null;
+// Caches the in-flight load, not just the resolved id — two concurrent
+// callers (e.g. warmUpModels' Promise.all, or a chat query racing an
+// upload) would otherwise both see cachedModelId as null and both call
+// loadModel() for the same model, and QVAC rejects the second one with
+// MODEL_LOAD_FAILED ("already registered"). Found by actually running two
+// RAG syncs concurrently at startup, not assumed.
+let loadingModel: Promise<string> | null = null;
 
 export async function loadExtractionModel(): Promise<string> {
   if (cachedModelId) return cachedModelId;
-  cachedModelId = await loadModel({ modelSrc: QWEN3_4B_INST_Q4_K_M });
-  return cachedModelId;
+  if (!loadingModel) {
+    loadingModel = loadModel({
+      modelSrc: QWEN3_4B_INST_Q4_K_M,
+      // QVAC's own default ctx_size is 1024 (LLM_CONFIG_DEFAULTS in the
+      // SDK) — that's prompt + generationParams.predict combined, not just
+      // the prompt. answerChatQuery's predict:1024 alone already meets that
+      // ceiling before counting any prompt tokens, so a real RAG context
+      // (even a modest one — found this by hitting CONTEXT_OVERFLOW on a
+      // ~300-char/300-token prompt, not a huge one) reliably overflows it.
+      // QWEN3-4B natively supports far more than this; 8192 gives headroom
+      // for chat's retrieved context + thinking + answer without being
+      // wasteful for a local CPU demo.
+      modelConfig: { ctx_size: 8192 },
+    })
+      .then((id) => {
+        cachedModelId = id;
+        return id;
+      })
+      .finally(() => {
+        loadingModel = null;
+      });
+  }
+  return loadingModel;
 }
 
 export async function unloadExtractionModel(): Promise<void> {
@@ -63,21 +91,31 @@ export async function unloadExtractionModel(): Promise<void> {
 }
 
 let cachedOcrModelId: string | null = null;
+let loadingOcrModel: Promise<string> | null = null;
 
 export async function loadOcrModel(): Promise<string> {
   if (cachedOcrModelId) return cachedOcrModelId;
-  cachedOcrModelId = await loadModel({
-    modelSrc: OCR_LATIN,
-    modelConfig: {
-      langList: ["en"],
-      magRatio: 1.5,
-      defaultRotationAngles: [90, 180, 270],
-      contrastRetry: true,
-      lowConfidenceThreshold: 0.5,
-      recognizerBatchSize: 1,
-    },
-  });
-  return cachedOcrModelId;
+  if (!loadingOcrModel) {
+    loadingOcrModel = loadModel({
+      modelSrc: OCR_LATIN,
+      modelConfig: {
+        langList: ["en"],
+        magRatio: 1.5,
+        defaultRotationAngles: [90, 180, 270],
+        contrastRetry: true,
+        lowConfidenceThreshold: 0.5,
+        recognizerBatchSize: 1,
+      },
+    })
+      .then((id) => {
+        cachedOcrModelId = id;
+        return id;
+      })
+      .finally(() => {
+        loadingOcrModel = null;
+      });
+  }
+  return loadingOcrModel;
 }
 
 export async function unloadOcrModel(): Promise<void> {
