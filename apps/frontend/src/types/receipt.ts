@@ -1,17 +1,17 @@
 export type DecisionStatus =
-  | "aprobado"
-  | "revisar"
-  | "rechazado"
-  | "no_pude_leer";
+  | "approved"
+  | "review"
+  | "rejected"
+  | "unreadable";
 
-export type Moneda = "CRC" | "USD";
+export type Currency = "CRC" | "USD";
 
 export interface ExtractedData {
-  proveedor: string | null;
-  fecha: string | null;
-  monto: number | null;
-  moneda: Moneda | null;
-  categoria: string | null;
+  vendor: string | null;
+  date: string | null;
+  amount: number | null;
+  currency: Currency | null;
+  category: string | null;
   items: string[];
 }
 

@@ -32,8 +32,8 @@ export async function uploadReceipt(
   return res.json();
 }
 
-// Chatbot — NOT part of the ReciboIA track submission (RAG is explicitly
-// banned by CONTEXTO-PROYECTO.md § 3/§ 10). Separate feature, see
+// Chatbot — NOT part of the ReceiptAI track submission (RAG is explicitly
+// banned by PROJECT-CONTEXT.md § 3/§ 10). Separate feature, see
 // .agents/context/project.md.
 export interface ChatAnswer {
   answer: string;
