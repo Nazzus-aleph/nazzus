@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Fase 1 — generates the 5 required test receipts (§8, CONTEXTO-PROYECTO.md):
+Generates the 5 required test receipts (§8, CONTEXTO-PROYECTO.md):
 synthetic stand-ins for real photos, since none were on hand for this pass.
 Covers all 5 required categories, including one deliberately degraded
-(blur + low contrast + rotation) — the mandatory "mala luz" case.
+(blur + low contrast + rotation) — the mandatory "low light" case.
 
 Replace these with real phone photos before the final submission — the
 brief penalizes a demo that only works on hand-picked clean inputs, and
@@ -42,75 +42,75 @@ def degrade(path, out_path):
 
 receipts = [
     (
-        "01-mercaderia-proveedor-mayorista.png",
+        "01-merchandise-wholesale-vendor.png",
         [
-            "PROVEEDOR MAYORISTA XYZ",
-            "Factura de Compra",
+            "WHOLESALE VENDOR XYZ",
+            "Purchase Invoice",
             "",
-            "Fecha: 2026-08-10",
-            "Cliente: nazzus ecommerce",
+            "Date: 2026-08-10",
+            "Client: nazzus ecommerce",
             "",
-            "Camisetas retro x200        320,000",
-            "Envio interno incluido",
+            "Retro t-shirts x200         320,000",
+            "Internal shipping included",
             "",
             "-----------------------------",
             "TOTAL: CRC 320,000",
         ],
     ),
     (
-        "02-envio-logistica.png",
+        "02-shipping-logistics.png",
         [
-            "CORREO NACIONAL",
-            "Comprobante de Envio",
+            "NATIONAL MAIL",
+            "Shipping Receipt",
             "",
-            "Fecha: 2026-08-11",
-            "Guia: CN-88213-CR",
+            "Date: 2026-08-11",
+            "Tracking: CN-88213-CR",
             "",
-            "Envio nacional x30 paquetes",
-            "Zona: GAM",
+            "National shipping x30 packages",
+            "Zone: GAM",
             "",
             "-----------------------------",
             "TOTAL: CRC 68,000",
         ],
     ),
     (
-        "03-publicidad-meta-ads.png",
+        "03-advertising-meta-ads.png",
         [
             "Meta Ads",
-            "Resumen de facturacion",
+            "Billing Summary",
             "",
-            "Cuenta publicitaria: nazzus-hackathon",
-            "Periodo: 01-12 Ago 2026",
-            "Campana: Conversiones agosto",
+            "Ad account: nazzus-hackathon",
+            "Period: Aug 01-12 2026",
+            "Campaign: August conversions",
             "",
-            "Monto cobrado: CRC 65,000",
-            "Metodo de pago: **** 4471",
+            "Amount charged: CRC 65,000",
+            "Payment method: **** 4471",
         ],
     ),
     (
-        "04-comision-marketplace.png",
+        "04-marketplace-commission.png",
         [
-            "Mercado Libre - Comisiones",
-            "Detalle de comision",
+            "Mercado Libre - Commissions",
+            "Commission Detail",
             "",
-            "Periodo: Julio 2026",
-            "Ventas procesadas: 18",
+            "Period: July 2026",
+            "Sales processed: 18",
             "",
-            "Comision total: CRC 45,000",
-            "Fecha de corte: 2026-08-05",
+            "Total commission: CRC 45,000",
+            "Cutoff date: 2026-08-05",
         ],
     ),
     (
-        "05-mala-luz-borroso.png",
+        "05-low-light-blurry.png",
         [
             "GOOGLE ADS",
-            "Recibo de pago",
+            "Payment Receipt",
             "",
-            "Fecha: 2026-08-14",
-            "Campana: Branding Q3",
+            "Date: 2026-08-14",
+            "Campaign: Q3 Branding",
             "",
-            "Monto: CRC 250,000",
-            "Estado: Pagado",
+            "Amount: CRC 250,000",
+            "Status: Paid",
         ],
     ),
 ]
@@ -119,7 +119,7 @@ for filename, lines in receipts:
     path = render_receipt(filename, lines)
     print(f"Generated: {path}")
 
-# Degrade the 5th one in place — this is the mandatory "mala luz" case
-bad_light_path = os.path.join(OUT_DIR, "05-mala-luz-borroso.png")
+# Degrade the 5th one in place — this is the mandatory "low light" case
+bad_light_path = os.path.join(OUT_DIR, "05-low-light-blurry.png")
 degrade(bad_light_path, bad_light_path)
 print(f"Degraded (blur/low-contrast/rotation): {bad_light_path}")

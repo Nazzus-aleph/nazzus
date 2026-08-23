@@ -1,119 +1,113 @@
-# QVAC OCR — resultados crudos (Fase 1)
+# QVAC OCR — raw results
 
-Modelo: OCR_LATIN. Generado: 2026-08-22T23:09:35.348Z
+Model: OCR_LATIN. Generated: 2026-08-23T12:14:24.231Z
 
-## 01-mercaderia-proveedor-mayorista.png
+## 01-merchandise-wholesale-vendor.png
 
-Tiempo: 8230ms
+Time: 35251ms
 
 ```
-PROVEEDOR (confidence: 0.60)
-MAYORISTA (confidence: 0.88)
+WHOLESALE (confidence: 1.00)
+VENDOR (confidence: 1.00)
 XYZ (confidence: 1.00)
-Factura (confidence: 1.00)
-de Compra (confidence: 0.98)
-Fecha: (confidence: 0.81)
-2026-08-10 (confidence: 1.00)
-Cliente: (confidence: 0.99)
+Purchase (confidence: 0.93)
+Invoice (confidence: 1.00)
+Date: (confidence: 1.00)
+2026-08-10 (confidence: 0.66)
+client: (confidence: 0.85)
 nazzus (confidence: 1.00)
-ecommerce (confidence: 1.00)
-Camisetas (confidence: 0.77)
-retro (confidence: 1.00)
-x200 (confidence: 0.75)
-320 , 000 (confidence: 0.58)
-Envio (confidence: 1.00)
-interno (confidence: 1.00)
-incluido (confidence: 1.00)
+ecommerce (confidence: 0.87)
+Retro (confidence: 1.00)
+t-shirts (confidence: 1.00)
+x200 (confidence: 0.73)
+320,000 (confidence: 0.75)
+Internal shipping included (confidence: 0.79)
 TOTAL: (confidence: 1.00)
-CRC 320,000 (confidence: 0.90)
+CRC 320,000 (confidence: 0.99)
 ```
 
-## 02-envio-logistica.png
+## 02-shipping-logistics.png
 
-Tiempo: 7291ms
+Time: 33228ms
 
 ```
-CORREO (confidence: 1.00)
-NACIONAL (confidence: 1.00)
-Comprobante (confidence: 1.00)
-de (confidence: 1.00)
-Envio (confidence: 1.00)
-Fecha : (confidence: 0.72)
-2026-08-11 (confidence: 0.96)
-Guia: (confidence: 1.00)
-CN-88213-CR (confidence: 0.98)
-Envio (confidence: 0.72)
-nacional (confidence: 1.00)
-X30 paquetes (confidence: 0.63)
-Zona: (confidence: 1.00)
+NATIONAL (confidence: 1.00)
+MAIL (confidence: 1.00)
+shipping Receipt (confidence: 0.59)
+Date: (confidence: 1.00)
+2026-08-11 (confidence: 1.00)
+Tracking: (confidence: 1.00)
+CN-88213-CR (confidence: 0.83)
+National (confidence: 1.00)
+shipping (confidence: 1.00)
+x30 (confidence: 0.56)
+packages (confidence: 0.95)
+Zone: (confidence: 0.70)
 GAM (confidence: 1.00)
 TOTAL: (confidence: 1.00)
-CRC 68,000 (confidence: 0.87)
+CRC (confidence: 1.00)
+'89 (confidence: 0.95)
+000 (confidence: 1.00)
 ```
 
-## 03-publicidad-meta-ads.png
+## 03-advertising-meta-ads.png
 
-Tiempo: 7471ms
+Time: 36300ms
 
 ```
 Meta (confidence: 1.00)
 Ads (confidence: 1.00)
-Resumen (confidence: 1.00)
-de (confidence: 1.00)
-facturacion (confidence: 1.00)
-Cuenta (confidence: 1.00)
-publicitaria: (confidence: 0.99)
-nazzus-hackathon (confidence: 0.78)
-Periodo: (confidence: 0.71)
-01-12 (confidence: 0.98)
-Ago (confidence: 0.82)
-2026 (confidence: 1.00)
-Campana: (confidence: 1.00)
-Conversiones agosto (confidence: 1.00)
-Monto (confidence: 1.00)
-cobrado: (confidence: 0.98)
+Billing Summary (confidence: 0.86)
+Ad (confidence: 1.00)
+account: (confidence: 1.00)
+nazzus-hackathon (confidence: 1.00)
+Period: (confidence: 1.00)
+Aug (confidence: 1.00)
+01-12 (confidence: 1.00)
+2026 (confidence: 0.96)
+Campaign: (confidence: 1.00)
+August (confidence: 1.00)
+conversions (confidence: 1.00)
+Amount charged: (confidence: 0.79)
 CRC (confidence: 1.00)
-000 ' 59 (confidence: 0.93)
-Metodo (confidence: 1.00)
-de pago: (confidence: 0.93)
-** ** (confidence: 0.53)
-4471 (confidence: 1.00)
+000'59 (confidence: 0.98)
+Payment (confidence: 1.00)
+method: (confidence: 1.00)
+*** * (confidence: 0.79)
+4471 (confidence: 0.75)
 ```
 
-## 04-comision-marketplace.png
+## 04-marketplace-commission.png
 
-Tiempo: 6550ms
+Time: 34752ms
 
 ```
 Mercado (confidence: 1.00)
-Libre (confidence: 0.78)
-Comisiones (confidence: 0.56)
-Detalle (confidence: 1.00)
-de (confidence: 1.00)
-comision (confidence: 1.00)
-Periodo: (confidence: 0.99)
-Julio 2026 (confidence: 0.97)
-Ventas procesadas: (confidence: 0.77)
+Libre (confidence: 1.00)
+Commissions (confidence: 1.00)
+Commission (confidence: 1.00)
+Detail (confidence: 1.00)
+Period: (confidence: 1.00)
+July (confidence: 1.00)
+2026 (confidence: 1.00)
+Sales processed: (confidence: 0.99)
 18 (confidence: 1.00)
-Comision (confidence: 1.00)
-total: (confidence: 1.00)
-CRC (confidence: 0.95)
-45,000 (confidence: 0.96)
-Fecha (confidence: 0.68)
-de (confidence: 1.00)
-corte: (confidence: 1.00)
-2026-08-05 (confidence: 0.92)
+Total (confidence: 1.00)
+commission: (confidence: 1.00)
+CRC (confidence: 1.00)
+45,000 (confidence: 1.00)
+Cutoff (confidence: 1.00)
+date: (confidence: 1.00)
+2026-08-05 (confidence: 0.90)
 ```
 
-## 05-mala-luz-borroso.png
+## 05-low-light-blurry.png
 
-Tiempo: 8588ms
+Time: 38811ms
 
 ```
-20 1nooo (confidence: 0.02)
-2 Caco (confidence: 0.02)
-8 8686 06 16 (confidence: 0.02)
-(84216 () (confidence: 0.02)
-00 )0 i@ (confidence: 0.02)
-308 (00218 (confidence: 0.00)
+Ca (confidence: 0.04)
+0ae1 Jan @ (confidence: 0.01)
+) ( (confidence: 0.02)
+1 (confidence: 0.00)
 ```

@@ -1,47 +1,47 @@
-# QVAC pipeline completo — OCR + reglas + explicación (Fase 3)
+# QVAC full pipeline — OCR + rules + explanation
 
-Generado: 2026-08-22T23:45:08.621Z
+Generated: 2026-08-23T12:24:21.147Z
 
-## 01-mercaderia-proveedor-mayorista.png
+## 01-merchandise-wholesale-vendor.png
 
-**Extracted:** `{"proveedor":"MAYORISTA","fecha":"2026-08-10","monto":320000,"categoria":"mercaderia","items":["Camisetas retro x200","Envio interno incluido"]}`
+**Extracted:** `{"vendor":"XYZ","date":"2026-08-10","amount":320000,"currency":"CRC","category":"merchandise","items":["Retro t-shirts","x200"]}`
 **extractionConfident:** true
 
-**Status:** revisar
-**Explicación (LLM):** "MAYORISTA no está autorizado — se recomienda revisar antes de aprobar."
+**Status:** review
+**Explanation (LLM):** "XYZ" is not on the list of authorized vendors — review is recommended before approving.
 
-## 02-envio-logistica.png
+## 02-shipping-logistics.png
 
-**Extracted:** `{"proveedor":null,"fecha":"2026-08-11","monto":68000,"categoria":"envio_logistica","items":["X30 paquetes","Zona: GAM"]}`
-**extractionConfident:** false
-
-**Status:** no_pude_leer
-**Explicación (LLM):** No se pudo extraer el proveedor y/o el monto con confianza suficiente — se marca para revisión manual en vez de forzar una decisión.
-
-## 03-publicidad-meta-ads.png
-
-**Extracted:** `{"proveedor":null,"fecha":null,"monto":59,"categoria":"publicidad","items":["Ads","Meta","Conversiones agosto"]}`
-**extractionConfident:** false
-
-**Status:** no_pude_leer
-**Explicación (LLM):** No se pudo confirmar con confianza el proveedor y/o el monto, por lo que se marca para revisión manual en lugar de tomar una decisión.
-
-## 04-comision-marketplace.png
-
-**Extracted:** `{"proveedor":"Mercado Libre","fecha":"2026-08-05","monto":45000,"categoria":"comision_marketplace","items":["Comisiones","Detalle de comision","Periodo: Julio 2026","Ventas procesadas: 18","Comision total: CRC 45,000","Fecha de corte: 2026-08-05"]}`
+**Extracted:** `{"vendor":"National Mail","date":"2026-08-11","amount":89000,"currency":"CRC","category":"shipping","items":["x30 packages","Zone: GAM"]}`
 **extractionConfident:** true
 
-**Status:** revisar
-**Explicación (LLM):** "Mercado Libre" no está en la lista de proveedores autorizados — se recomienda revisión antes de aprobar.
+**Status:** review
+**Explanation (LLM):** The ₡89,000 expense on shipping exceeds the ₡50,000 limit for this category, review is recommended.
 
-## 05-mala-luz-borroso.png
+## 03-advertising-meta-ads.png
 
-**Extracted:** `{"proveedor":null,"fecha":null,"monto":null,"categoria":null,"items":[]}`
+**Extracted:** `{"vendor":"Meta","date":"2026-08-12","amount":59,"currency":"CRC","category":"advertising","items":["Ads","Billing Summary","Ad","account: nazzus-hackathon","Period: Aug 01-12 2026","Campaign: August conversions","Amount charged: CRC 000'59","Payment method: *** * 4471"]}`
+**extractionConfident:** true
+
+**Status:** review
+**Explanation (LLM):** "Meta" is not on the list of authorized vendors — review is recommended before approving.
+
+## 04-marketplace-commission.png
+
+**Extracted:** `{"vendor":"Mercado Libre","date":"2026-08-05","amount":45000,"currency":"CRC","category":"marketplace_commission","items":["Mercado Libre","Commission","Detail","Period","July","2026","Sales processed","Total commission","Cutoff date"]}`
+**extractionConfident:** true
+
+**Status:** review
+**Explanation (LLM):** "Mercado Libre" is not on the list of authorized vendors — review is recommended before approving.
+
+## 05-low-light-blurry.png
+
+**Extracted:** `{"vendor":null,"date":null,"amount":null,"currency":null,"category":null,"items":[]}`
 **extractionConfident:** false
 
-**Status:** no_pude_leer
-**Explicación (LLM):** No se pudo extraer el proveedor y/o el monto con confianza suficiente — se marca para revisión manual en vez de forzar una decisión.
+**Status:** unreadable
+**Explanation (LLM):** Transactions lacking sufficient vendor or amount data are manually reviewed instead of automatically approved.
 
 ---
 
-**Estados alcanzados: no_pude_leer, revisar (2/4)**
+**States reached: review, unreadable (2/4)**
