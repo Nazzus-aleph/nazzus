@@ -1,0 +1,17 @@
+{
+  "authorized_vendors": [
+    "Wholesale Vendor XYZ",
+    "National Mail",
+    "Meta Ads",
+    "Google Ads",
+    "Mercado Libre - Commissions"
+  ],
+  "category_limits": {
+    "merchandise": 500000,
+    "shipping": 50000,
+    "advertising": 100000,
+    "marketplace_commission": 80000
+  },
+  "_comment_exchange_rate": "Limits above are CRC-denominated. A USD amount is converted to CRC with this rate before being compared against the limit — update manually when it goes stale, there's no live fetch.",
+  "usd_to_crc_rate": 520
+}

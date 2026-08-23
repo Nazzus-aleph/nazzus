@@ -1,11 +1,10 @@
 /**
- * Fase 3 — full pipeline test: OCR -> structure -> rules engine ->
- * LLM-drafted explanation, over the 5 test receipts. Confirms all 4
- * decision states are reachable and explanations read like the doc's
- * example ("El gasto de ₡65,000 en publicidad supera el límite mensual de
- * ₡50,000 para esta categoría, se recomienda revisión."). Writes
- * fixtures/decision-results.md. Run with `npm run qvac:decision-test` from
- * apps/backend.
+ * Full pipeline test: OCR -> structure -> rules engine -> LLM-drafted
+ * explanation, over the 5 test receipts. Confirms all 4 decision states are
+ * reachable and explanations read like the doc's example ("The ₡65,000
+ * expense on advertising exceeds the ₡50,000 monthly limit for this
+ * category, review is recommended."). Writes fixtures/decision-results.md.
+ * Run with `npm run qvac:decision-test` from apps/backend.
  */
 import { loadModel, unloadModel, ocr, close, OCR_LATIN } from "@qvac/sdk";
 import { readdirSync, writeFileSync } from "node:fs";
@@ -44,16 +43,16 @@ async function main() {
   const llmModelId = await loadExtractionModel();
 
   const results: string[] = [
-    "# QVAC pipeline completo — OCR + reglas + explicación (Fase 3)",
+    "# QVAC full pipeline — OCR + rules + explanation",
     "",
-    `Generado: ${new Date().toISOString()}`,
+    `Generated: ${new Date().toISOString()}`,
     "",
   ];
   const statusesSeen = new Set<string>();
 
   for (const file of files) {
     const imagePath = path.join(receiptsDir, file);
-    console.log(`\n▸ Procesando: ${file}`);
+    console.log(`\n▸ Processing: ${file}`);
 
     const { blocks } = ocr({
       modelId: ocrModelId,
@@ -83,7 +82,7 @@ async function main() {
       `**extractionConfident:** ${extractionConfident}`,
       "",
       `**Status:** ${decision.status}`,
-      `**Explicación (LLM):** ${decision.explanation}`,
+      `**Explanation (LLM):** ${decision.explanation}`,
       "",
     );
   }
@@ -91,12 +90,12 @@ async function main() {
   results.push(
     "---",
     "",
-    `**Estados alcanzados: ${[...statusesSeen].sort().join(", ")} (${statusesSeen.size}/4)**`,
+    `**States reached: ${[...statusesSeen].sort().join(", ")} (${statusesSeen.size}/4)**`,
   );
 
   writeFileSync(outPath, results.join("\n"));
   console.log(`\n▸ Written: ${outPath}`);
-  console.log(`▸ Estados alcanzados: ${[...statusesSeen].sort().join(", ")}`);
+  console.log(`▸ States reached: ${[...statusesSeen].sort().join(", ")}`);
 
   await unloadModel({ modelId: ocrModelId });
   await unloadExtractionModel();

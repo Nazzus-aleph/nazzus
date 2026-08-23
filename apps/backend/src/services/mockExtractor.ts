@@ -1,17 +1,16 @@
 /**
- * Mock stand-in for QVAC OCR + Text Generation extraction (the equivalent of
- * the team's agente_mock.py). No longer wired into routes/receipts.ts as of
- * Fase 5 — POST /api/receipts/upload calls the real pipeline
- * (receiptPipeline.ts) instead. Kept in the repo on purpose as a documented
- * fallback: if QVAC fails to load on a laptop during the actual demo (see
- * CONTEXTO-PROYECTO.md § 9's "corte de emergencia" culture), swap
+ * Mock stand-in for QVAC OCR + Text Generation extraction. No longer wired
+ * into routes/receipts.ts — POST /api/receipts/upload calls the real
+ * pipeline (receiptPipeline.ts) instead. Kept in the repo on purpose as a
+ * documented fallback: if QVAC fails to load on a laptop during the actual
+ * demo (see PROJECT-CONTEXT.md § 9's "emergency cutover" culture), swap
  * `processReceiptUpload` back for `mockExtract` in the upload route rather
  * than debugging live.
  *
  * Scenarios rotate on every call (module-level counter), so uploading
  * several receipts in a row cycles through all 4 decision states without
  * needing different filenames — handy for demoing. A filename containing
- * "borroso"/"blur" always forces the low-confidence case on purpose, for
+ * "blurry"/"blur" always forces the low-confidence case on purpose, for
  * testing that state specifically.
  */
 import type { ExtractedData } from "../types/receipt.js";
@@ -23,65 +22,65 @@ interface MockExtraction {
 
 const LOW_CONFIDENCE: MockExtraction = {
   extracted: {
-    proveedor: null,
-    fecha: null,
-    monto: null,
-    moneda: null,
-    categoria: null,
+    vendor: null,
+    date: null,
+    amount: null,
+    currency: null,
+    category: null,
     items: [],
   },
   extractionConfident: false,
 };
 
 // One scenario per decision state the rules engine can produce, so cycling
-// through uploads shows all 4 states — mirrors CONTEXTO-PROYECTO.md § 6/§ 7.
+// through uploads shows all 4 states — mirrors PROJECT-CONTEXT.md § 6/§ 7.
 const SCENARIOS: MockExtraction[] = [
   {
-    // aprobado
+    // approved
     extracted: {
-      proveedor: "Proveedor Mayorista XYZ",
-      fecha: new Date().toISOString().slice(0, 10),
-      monto: 280000,
-      moneda: "CRC",
-      categoria: "mercaderia",
-      items: ["Mercadería surtida"],
+      vendor: "Wholesale Vendor XYZ",
+      date: new Date().toISOString().slice(0, 10),
+      amount: 280000,
+      currency: "CRC",
+      category: "merchandise",
+      items: ["Assorted merchandise"],
     },
     extractionConfident: true,
   },
   {
-    // revisar — proveedor no autorizado
+    // review — unauthorized vendor
     extracted: {
-      proveedor: "Proveedor Desconocido S.A.",
-      fecha: new Date().toISOString().slice(0, 10),
-      monto: 40000,
-      moneda: "CRC",
-      categoria: "envio_logistica",
-      items: ["Envío express"],
+      vendor: "Unknown Vendor Inc.",
+      date: new Date().toISOString().slice(0, 10),
+      amount: 40000,
+      currency: "CRC",
+      category: "shipping",
+      items: ["Express shipping"],
     },
     extractionConfident: true,
   },
   {
-    // revisar — monto en USD que, convertido, supera el límite de su
-    // categoría (demo del camino de conversión de moneda, no solo CRC)
+    // review — USD amount that, converted, exceeds its category limit
+    // (demos the currency-conversion path, not just CRC)
     extracted: {
-      proveedor: "Meta Ads",
-      fecha: new Date().toISOString().slice(0, 10),
-      monto: 250,
-      moneda: "USD",
-      categoria: "publicidad",
-      items: ["Campaña de alcance"],
+      vendor: "Meta Ads",
+      date: new Date().toISOString().slice(0, 10),
+      amount: 250,
+      currency: "USD",
+      category: "advertising",
+      items: ["Reach campaign"],
     },
     extractionConfident: true,
   },
   {
-    // rechazado — monto supera 2x el límite
+    // rejected — amount exceeds 2x the limit
     extracted: {
-      proveedor: "Mercado Libre - Comisiones",
-      fecha: new Date().toISOString().slice(0, 10),
-      monto: 200000,
-      moneda: "CRC",
-      categoria: "comision_marketplace",
-      items: ["Comisión ventas del mes"],
+      vendor: "Mercado Libre - Commissions",
+      date: new Date().toISOString().slice(0, 10),
+      amount: 200000,
+      currency: "CRC",
+      category: "marketplace_commission",
+      items: ["Monthly sales commission"],
     },
     extractionConfident: true,
   },
@@ -92,7 +91,7 @@ let nextScenarioIndex = 0;
 
 export function mockExtract(fileName: string): MockExtraction {
   const lower = fileName.toLowerCase();
-  if (lower.includes("borroso") || lower.includes("blur")) {
+  if (lower.includes("blurry") || lower.includes("blur")) {
     return LOW_CONFIDENCE;
   }
   const scenario = SCENARIOS[nextScenarioIndex];

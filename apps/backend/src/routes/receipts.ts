@@ -71,18 +71,18 @@ receiptsRouter.post("/upload", upload.single("file"), async (req, res) => {
     const receipt = addReceiptWithDecision(
       req.file.originalname,
       {
-        proveedor: null,
-        fecha: null,
-        monto: null,
-        moneda: null,
-        categoria: null,
+        vendor: null,
+        date: null,
+        amount: null,
+        currency: null,
+        category: null,
         items: [],
       },
       false,
       {
-        status: "no_pude_leer",
+        status: "unreadable",
         explanation:
-          "Falló el procesamiento del recibo (error técnico) — se marca para revisión manual.",
+          "Receipt processing failed (technical error) — flagged for manual review.",
       },
     );
     res.status(201).json(receipt);

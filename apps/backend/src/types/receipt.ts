@@ -1,20 +1,20 @@
 export type DecisionStatus =
-  | "aprobado"
-  | "revisar"
-  | "rechazado"
-  | "no_pude_leer";
+  | "approved"
+  | "review"
+  | "rejected"
+  | "unreadable";
 
-export type Moneda = "CRC" | "USD";
+export type Currency = "CRC" | "USD";
 
 export interface ExtractedData {
-  proveedor: string | null;
-  fecha: string | null;
-  monto: number | null;
-  /** Null only when monto is also null (see structureReceipt) — otherwise
+  vendor: string | null;
+  date: string | null;
+  amount: number | null;
+  /** Null only when amount is also null (see structureReceipt) — otherwise
    *  always resolved, defaulting to CRC when the receipt has no explicit
    *  currency indicator (this business's home currency). */
-  moneda: Moneda | null;
-  categoria: string | null;
+  currency: Currency | null;
+  category: string | null;
   items: string[];
 }
 
