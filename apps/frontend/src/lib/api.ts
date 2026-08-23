@@ -31,3 +31,21 @@ export async function uploadReceipt(
   if (!res.ok) throw new Error(`Failed to upload receipt: ${res.status}`);
   return res.json();
 }
+
+// Chatbot — NOT part of the ReciboIA track submission (RAG is explicitly
+// banned by CONTEXTO-PROYECTO.md § 3/§ 10). Separate feature, see
+// .agents/context/project.md.
+export interface ChatAnswer {
+  answer: string;
+  sources: Array<{ content: string; score: number }>;
+}
+
+export async function sendChatMessage(message: string): Promise<ChatAnswer> {
+  const res = await fetch(`${API_URL}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+  if (!res.ok) throw new Error(`Failed to send message: ${res.status}`);
+  return res.json();
+}

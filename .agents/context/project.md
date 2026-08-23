@@ -199,3 +199,49 @@ Also still owed: real photos replacing the synthetic fixtures (Fase 1),
 and Fase 6 (submission — README, permalinks, video, latency numbers,
 model/hardware details) is José's per the team's role split, not something
 to build unilaterally here.
+
+## WooCommerce chatbot (NOT part of the ReciboIA track submission)
+
+The user explicitly asked for this on the side. **Keep it out of whatever
+gets demoed/submitted for the hackathon** — `CONTEXTO-PROYECTO.md` § 3 bans
+"RAG sobre las reglas de negocio" and § 10 closes the door on anything not
+on its feature list ("la respuesta por defecto es no"). This chatbot uses
+RAG, just not over the rules — a distinct feature, built separately, on the
+side, at the user's request.
+
+- `src/lib/chatbot.ts` — `syncWooCommerceToRag()` (products + orders →
+  `ragIngest`, workspace `"woocommerce"`) and `answerChatQuery()`
+  (`ragSearch` → `completion()` with retrieved context). Uses all three
+  QVAC AI task types: Text Generation (reuses the receipts pipeline's
+  `QWEN3_4B_INST_Q4_K_M`, no second 4B model in the RAM budget), Text
+  Embeddings + RAG (`GTE_LARGE_FP16`, QVAC's built-in ingest/search — no
+  manual vector DB).
+- `POST /api/chat` and `POST /api/chat/sync` (routes/chat.ts). Sync also
+  runs once automatically at server startup, independent of the receipts
+  models' warm-up.
+- `/chat` frontend page — simple message list + input, shows retrieved
+  sources per answer (collapsible, for demoing that it's grounded, not
+  making things up).
+- **Real bugs found running this** (same "verify by running it" pattern as
+  every other phase):
+  1. WooCommerce caps `per_page` at 100 — `getProductosWooCommerce` now
+     paginates instead of requesting 200 directly (400 `rest_invalid_param`
+     otherwise).
+  2. `generationParams.predict: 512` (fine for the receipts pipeline's short
+     explanations) was too tight here — longer retrieved context means
+     longer `<think>` before the model reaches the actual answer, and 512
+     ran out mid-thought, leaving `contentText` empty. Bumped to 1024 for
+     chat specifically.
+  3. **Dev-only gotcha, not a real bug:** `tsx watch`'s hot-reload restarts
+     the Node process (clearing in-memory model-ID caches) but the
+     underlying QVAC worker persists across restarts, so a reloaded module
+     re-calling `loadModel()` can collide with a model ID the worker still
+     has registered from before the restart (`MODEL_LOAD_FAILED: ... is
+     already registered`). Doesn't happen with `npm run build && npm run
+     start` (single process, no watch) — if you hit this in dev, kill every
+     stray node process and restart clean rather than trusting `tsx watch`'s
+     auto-restart.
+- Verified end-to-end in the actual browser (not just curl): asked "¿tienen
+  camisetas del West Ham?" and "¿cuánto sale la del Liverpool?" — got
+  grounded, on-topic answers citing real ingested products/prices, sources
+  panel showing the retrieved chunks.

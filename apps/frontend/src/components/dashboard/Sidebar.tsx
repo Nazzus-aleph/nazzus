@@ -19,6 +19,12 @@ export function Sidebar() {
         >
           Subir recibo
         </Link>
+        <Link
+          href="/chat"
+          className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+        >
+          Chat
+        </Link>
       </nav>
     </aside>
   );
