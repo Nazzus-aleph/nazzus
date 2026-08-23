@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ReciboIA — Panel de decisiones",
-  description: "Panel de recibos procesados por el agente y su decisión",
+  title: "ReceiptAI — Decision panel",
+  description: "Panel of receipts processed by the agent and its decision",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -21,7 +21,7 @@ export default async function ReceiptDetailPage({
           href="/"
           className="mb-4 inline-block text-sm text-gray-500 hover:underline"
         >
-          ← Volver al panel
+          ← Back to panel
         </Link>
 
         <ReceiptResultCard receipt={receipt} />

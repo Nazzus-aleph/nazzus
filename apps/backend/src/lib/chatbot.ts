@@ -2,8 +2,8 @@
  * Chatbot — RAG over uploaded receipts + the store's WooCommerce
  * products/orders (two separate workspaces, merged at query time).
  *
- * NOT part of the ReciboIA hackathon track submission. CONTEXTO-PROYECTO.md
- * § 3 explicitly bans "RAG sobre las reglas de negocio" (the rules engine's
+ * NOT part of the ReceiptAI hackathon track submission. PROJECT-CONTEXT.md
+ * § 3 explicitly bans "RAG over the business rules" (the rules engine's
  * thresholds/decisions) — this is RAG over receipt *data* for Q&A, the
  * rules engine's decide() is never touched or reasoned over here. § 10
  * closes the door on anything not on its feature list. This chatbot is a
@@ -30,7 +30,7 @@ import {
   ragCloseWorkspace,
   GTE_LARGE_FP16,
 } from "@qvac/sdk";
-import { getProductosWooCommerce, getPedidosWooCommerce } from "./woocommerce.js";
+import { getWooCommerceProducts, getWooCommerceOrders } from "./woocommerce.js";
 import { loadExtractionModel } from "./qvac.js";
 import { listReceipts } from "../services/receiptsService.js";
 import type { ReceiptWithDecision } from "../types/receipt.js";
@@ -74,9 +74,9 @@ function productToDoc(p: {
   short_description: string;
   categories: Array<{ name: string }>;
 }): string {
-  const categorias = p.categories.map((c) => c.name).join(", ");
+  const categories = p.categories.map((c) => c.name).join(", ");
   const desc = p.short_description.replace(/<[^>]+>/g, "").trim();
-  return `Producto: ${p.name}. Precio: ₡${p.price}. Estado de stock: ${p.stock_status}. Categorías: ${categorias || "sin categoría"}.${desc ? ` Descripción: ${desc}.` : ""}`;
+  return `Product: ${p.name}. Price: ₡${p.price}. Stock status: ${p.stock_status}. Categories: ${categories || "no category"}.${desc ? ` Description: ${desc}.` : ""}`;
 }
 
 function orderToDoc(o: {
@@ -88,7 +88,7 @@ function orderToDoc(o: {
   line_items: Array<{ name: string; quantity: number }>;
 }): string {
   const items = o.line_items.map((i) => `${i.name} x${i.quantity}`).join(", ");
-  return `Pedido #${o.id}, estado ${o.status}, total ₡${o.total}, fecha ${o.date_created}, cliente ${o.billing.first_name} ${o.billing.last_name}. Items: ${items}.`;
+  return `Order #${o.id}, status ${o.status}, total ₡${o.total}, date ${o.date_created}, customer ${o.billing.first_name} ${o.billing.last_name}. Items: ${items}.`;
 }
 
 /**
@@ -104,8 +104,8 @@ export async function syncWooCommerceToRag(): Promise<{
   const modelId = await loadEmbeddingModel();
 
   const [products, orders] = await Promise.all([
-    getProductosWooCommerce(200),
-    getPedidosWooCommerce(),
+    getWooCommerceProducts(200),
+    getWooCommerceOrders(),
   ]);
 
   const documents = [
@@ -125,10 +125,10 @@ export async function syncWooCommerceToRag(): Promise<{
 
 function receiptToDoc(r: ReceiptWithDecision): string {
   const e = r.extracted;
-  const monto =
-    e.monto !== null ? `${e.monto} ${e.moneda ?? "CRC"}` : "monto no determinado";
-  const items = e.items.length > 0 ? e.items.join(", ") : "sin ítems detallados";
-  return `Recibo "${r.fileName}" (subido ${r.uploadedAt}). Proveedor: ${e.proveedor ?? "desconocido"}. Fecha: ${e.fecha ?? "desconocida"}. Monto: ${monto}. Categoría: ${e.categoria ?? "sin categoría"}. Ítems: ${items}. Decisión: ${r.decision.status} — ${r.decision.explanation}`;
+  const amount =
+    e.amount !== null ? `${e.amount} ${e.currency ?? "CRC"}` : "amount not determined";
+  const items = e.items.length > 0 ? e.items.join(", ") : "no itemized items";
+  return `Receipt "${r.fileName}" (uploaded ${r.uploadedAt}). Vendor: ${e.vendor ?? "unknown"}. Date: ${e.date ?? "unknown"}. Amount: ${amount}. Category: ${e.category ?? "no category"}. Items: ${items}. Decision: ${r.decision.status} — ${r.decision.explanation}`;
 }
 
 /**
@@ -165,11 +165,11 @@ export async function syncReceiptsToRag(): Promise<{ receiptsIngested: number }>
   return { receiptsIngested: documents.length };
 }
 
-const CHAT_SYSTEM_PROMPT = `Sos un asistente que responde preguntas sobre los recibos de gasto subidos al
-sistema y, cuando hay datos disponibles, sobre la tienda WooCommerce (productos/pedidos).
-Usá SOLO el contexto que te paso — no inventes recibos, productos, precios ni pedidos que no estén ahí.
-Si el contexto no alcanza para responder, decilo claramente en vez de adivinar.
-Respondé en español, en un párrafo corto.`;
+const CHAT_SYSTEM_PROMPT = `You are an assistant that answers questions about the expense receipts uploaded to
+the system and, when data is available, about the WooCommerce store (products/orders).
+Use ONLY the context you're given — don't make up receipts, products, prices, or orders that aren't there.
+If the context isn't enough to answer, say so clearly instead of guessing.
+Answer in English, in a short paragraph.`;
 
 export interface ChatAnswer {
   answer: string;
@@ -226,7 +226,7 @@ export async function answerChatQuery(question: string): Promise<ChatAnswer> {
       { role: "system", content: CHAT_SYSTEM_PROMPT },
       {
         role: "user",
-        content: `Contexto:\n${context || "(sin resultados relevantes)"}\n\nPregunta: ${question}`,
+        content: `Context:\n${context || "(no relevant results)"}\n\nQuestion: ${question}`,
       },
     ],
   });

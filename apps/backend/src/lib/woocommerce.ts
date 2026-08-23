@@ -1,7 +1,7 @@
 /**
- * WooCommerce is the real data source (§1, CONTEXTO-PROYECTO.md) — receipts
+ * WooCommerce is the real data source (§1, PROJECT-CONTEXT.md) — receipts
  * get cross-checked against real orders here, not just against
- * reglas_negocio.json. Read-only API key; never write to the store from
+ * business_rules.json. Read-only API key; never write to the store from
  * this backend.
  */
 // This package is CJS. TS/esbuild's ESM interop wrapping for `import
@@ -50,10 +50,10 @@ function getClient(): InstanceType<typeof WooCommerceRestApi> {
 
 /**
  * Fetch recent orders to cross-reference against uploaded receipts (match
- * proveedor/monto against a real purchase order — the brief's flagship
+ * vendor/amount against a real purchase order — the brief's flagship
  * requirement, not a mocked comparison).
  */
-export async function getPedidosWooCommerce(): Promise<WooOrder[]> {
+export async function getWooCommerceOrders(): Promise<WooOrder[]> {
   const wcApi = getClient();
   const response = await wcApi.get("orders", {
     per_page: 20,
@@ -73,10 +73,10 @@ export interface WooProduct {
 
 /**
  * Fetch products — used to seed the chatbot's RAG workspace (chatbot.ts).
- * Not part of the ReciboIA track submission; see .agents/context/project.md.
+ * Not part of the ReceiptAI track submission; see .agents/context/project.md.
  * Paginates (WooCommerce caps per_page at 100) up to `maxProducts`.
  */
-export async function getProductosWooCommerce(
+export async function getWooCommerceProducts(
   maxProducts = 200,
 ): Promise<WooProduct[]> {
   const wcApi = getClient();

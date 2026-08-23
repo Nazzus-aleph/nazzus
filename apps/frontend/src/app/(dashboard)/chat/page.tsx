@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Chatbot (RAG) sobre los recibos subidos + WooCommerce cuando hay datos
- * disponibles — NO es parte de la submission del track ReciboIA. Ver
+ * Chatbot (RAG) over uploaded receipts + WooCommerce when data is
+ * available — NOT part of the ReceiptAI track submission. See
  * .agents/context/project.md.
  */
 import { useState } from "react";
@@ -36,16 +36,19 @@ export default function ChatPage() {
         ...prev,
         {
           role: "assistant",
-          text: answer || "No pude generar una respuesta.",
+          text: answer || "I couldn't generate an answer.",
           sources,
         },
       ]);
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "AbortError";
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: "Falló la conexión con el chatbot — verificá que el backend esté corriendo.",
+          text: timedOut
+            ? "The query took too long and was cancelled — the locally-running model can be slow. Try again with a shorter question."
+            : "Failed to connect to the chatbot — check that the backend is running.",
         },
       ]);
     } finally {
@@ -55,14 +58,14 @@ export default function ChatPage() {
 
   return (
     <>
-      <Topbar title="Chat — Recibos y WooCommerce" />
+      <Topbar title="Chat — Receipts and WooCommerce" />
       <main className="flex h-[calc(100vh-73px)] flex-col p-6">
         <div className="flex-1 space-y-4 overflow-y-auto rounded-lg border border-gray-200 bg-white p-4">
           {messages.length === 0 && (
             <p className="text-sm text-gray-400">
-              Preguntá sobre los recibos subidos (ej. &quot;¿cuánto gastamos
-              en publicidad?&quot;) o, si hay datos sincronizados, sobre
-              productos y pedidos de WooCommerce.
+              Ask about the uploaded receipts (e.g. &quot;how much did we
+              spend on advertising?&quot;) or, if data is synced, about
+              WooCommerce products and orders.
             </p>
           )}
           {messages.map((m, i) => (
@@ -82,7 +85,7 @@ export default function ChatPage() {
               {m.sources && m.sources.length > 0 && (
                 <details className="mt-1 text-left text-xs text-gray-400">
                   <summary className="cursor-pointer">
-                    Fuentes ({m.sources.length})
+                    Sources ({m.sources.length})
                   </summary>
                   <ul className="mt-1 space-y-1">
                     {m.sources.map((s, j) => (
@@ -96,7 +99,9 @@ export default function ChatPage() {
             </div>
           ))}
           {sending && (
-            <p className="text-sm text-gray-400">Pensando…</p>
+            <p className="text-sm text-gray-400">
+              Thinking… (the model runs locally, it can take a few minutes)
+            </p>
           )}
         </div>
 
@@ -105,16 +110,16 @@ export default function ChatPage() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Escribí tu pregunta…"
+            placeholder="Type your question…"
             disabled={sending}
-            className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm focus:border-gray-400 focus:outline-none"
+            className="flex-1 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
             className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            Enviar
+            Send
           </button>
         </form>
       </main>

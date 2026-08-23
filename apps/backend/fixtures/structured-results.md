@@ -1,28 +1,26 @@
-# QVAC OCR + estructuración — resultados (Fase 2)
+# QVAC OCR + structuring — results
 
-Generado: 2026-08-22T23:29:29.008Z
+Generated: 2026-08-23T12:18:09.292Z
 
-## 01-mercaderia-proveedor-mayorista.png
+## 01-merchandise-wholesale-vendor.png
 
 **OCR raw text:**
 ```
-PROVEEDOR
-MAYORISTA
+WHOLESALE
+VENDOR
 XYZ
-Factura
-de Compra
-Fecha:
+Purchase
+Invoice
+Date:
 2026-08-10
-Cliente:
+client:
 nazzus
 ecommerce
-Camisetas
-retro
+Retro
+t-shirts
 x200
-320 , 000
-Envio
-interno
-incluido
+320,000
+Internal shipping included
 TOTAL:
 CRC 320,000
 ```
@@ -30,148 +28,149 @@ CRC 320,000
 **Structured output (model raw JSON):**
 ```json
 {
-  "proveedor": "MAYORISTA",
-  "fecha": "2026-08-10",
-  "monto": 320000,
-  "categoria": "mercaderia",
-  "items": ["Camisetas retro x200", "Envio interno incluido"]
+  "vendor": "XYZ",
+  "date": "2026-08-10",
+  "amount": 320000,
+  "currency": "CRC",
+  "category": "merchandise",
+  "items": ["Retro t-shirts", "x200"]
 }
 ```
 
 **extractionConfident:** true
 
-## 02-envio-logistica.png
+## 02-shipping-logistics.png
 
 **OCR raw text:**
 ```
-CORREO
-NACIONAL
-Comprobante
-de
-Envio
-Fecha :
+NATIONAL
+MAIL
+shipping Receipt
+Date:
 2026-08-11
-Guia:
+Tracking:
 CN-88213-CR
-Envio
-nacional
-X30 paquetes
-Zona:
+National
+shipping
+x30
+packages
+Zone:
 GAM
 TOTAL:
-CRC 68,000
+CRC
+'89
+000
 ```
 
 **Structured output (model raw JSON):**
 ```json
 {
-  "proveedor": null,
-  "fecha": "2026-08-11",
-  "monto": 68000,
-  "categoria": "envio_logistica",
-  "items": ["X30 paquetes", "Zona: GAM"]
+  "vendor": "National Mail",
+  "date": "2026-08-11",
+  "amount": 89000,
+  "currency": "CRC",
+  "category": "shipping",
+  "items": ["x30", "packages", "Zone: GAM"]
 }
 ```
 
-**extractionConfident:** false
+**extractionConfident:** true
 
-## 03-publicidad-meta-ads.png
+## 03-advertising-meta-ads.png
 
 **OCR raw text:**
 ```
 Meta
 Ads
-Resumen
-de
-facturacion
-Cuenta
-publicitaria:
+Billing Summary
+Ad
+account:
 nazzus-hackathon
-Periodo:
+Period:
+Aug
 01-12
-Ago
 2026
-Campana:
-Conversiones agosto
-Monto
-cobrado:
+Campaign:
+August
+conversions
+Amount charged:
 CRC
-000 ' 59
-Metodo
-de pago:
-** **
+000'59
+Payment
+method:
+*** *
 4471
 ```
 
 **Structured output (model raw JSON):**
 ```json
 {
-  "proveedor": "nazzus-hackathon",
-  "fecha": "2026-12-01",
-  "monto": 59,
-  "categoria": "publicidad",
-  "items": ["Ads", "Meta", "Conversiones agosto"]
+  "vendor": "nazzus-hackathon",
+  "date": "2026-08-12",
+  "amount": 59,
+  "currency": "CRC",
+  "category": "advertising",
+  "items": ["Ad", "Billing Summary", "Campaign", "conversions", "Amount charged", "Payment method"]
 }
 ```
 
 **extractionConfident:** true
 
-## 04-comision-marketplace.png
+## 04-marketplace-commission.png
 
 **OCR raw text:**
 ```
 Mercado
 Libre
-Comisiones
-Detalle
-de
-comision
-Periodo:
-Julio 2026
-Ventas procesadas:
+Commissions
+Commission
+Detail
+Period:
+July
+2026
+Sales processed:
 18
-Comision
-total:
+Total
+commission:
 CRC
 45,000
-Fecha
-de
-corte:
+Cutoff
+date:
 2026-08-05
 ```
 
 **Structured output (model raw JSON):**
 ```json
 {
-  "proveedor": "Mercado Libre",
-  "fecha": "2026-08-05",
-  "monto": 45000,
-  "categoria": "comision_marketplace",
-  "items": ["Comisiones", "Detalle de comision", "Periodo: Julio 2026", "Ventas procesadas: 18", "Comision total: CRC 45,000", "Fecha de corte: 2026-08-05"]
+  "vendor": "Mercado Libre",
+  "date": "2026-08-05",
+  "amount": 45000,
+  "currency": "CRC",
+  "category": "marketplace_commission",
+  "items": ["Mercado Libre", "Commissions", "Commission", "Detail", "Period", "July", "2026", "Sales processed", "18", "Total commission", "CRC", "45,000", "Cutoff date", "2026-08-05"]
 }
 ```
 
 **extractionConfident:** true
 
-## 05-mala-luz-borroso.png
+## 05-low-light-blurry.png
 
 **OCR raw text:**
 ```
-20 1nooo
-2 Caco
-8 8686 06 16
-(84216 ()
-00 )0 i@
-308 (00218
+Ca
+0ae1 Jan @
+) (
+1
 ```
 
 **Structured output (model raw JSON):**
 ```json
 {
-  "proveedor": null,
-  "fecha": null,
-  "monto": null,
-  "categoria": null,
+  "vendor": null,
+  "date": null,
+  "amount": null,
+  "currency": "CRC",
+  "category": null,
   "items": []
 }
 ```
@@ -180,4 +179,4 @@ corte:
 
 ---
 
-**Tasa de éxito: 3/5 extraídos con confianza.**
+**Success rate: 4/5 extracted with confidence.**

@@ -6,7 +6,7 @@ import { Topbar } from "@/components/dashboard/Topbar";
 import { ReceiptResultCard } from "@/components/dashboard/ReceiptResultCard";
 import type { ReceiptWithDecision } from "@/types/receipt";
 
-export default function SubirReciboPage() {
+export default function UploadReceiptPage() {
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export default function SubirReciboPage() {
       setResult(receipt);
     } catch {
       setError(
-        "No se pudo procesar el recibo. Verificá que el backend esté corriendo e intentá de nuevo.",
+        "Could not process the receipt. Check that the backend is running and try again.",
       );
     } finally {
       setSubmitting(false);
@@ -38,7 +38,7 @@ export default function SubirReciboPage() {
 
   return (
     <>
-      <Topbar title="Subir recibo" />
+      <Topbar title="Upload receipt" />
       <main className="p-6">
         {!result ? (
           <form
@@ -49,14 +49,14 @@ export default function SubirReciboPage() {
               htmlFor="receipt-file"
               className="mb-2 block text-sm font-medium text-gray-700"
             >
-              Foto o PDF del recibo
+              Photo or PDF of the receipt
             </label>
             <input
               id="receipt-file"
               type="file"
               accept="image/*,.pdf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
+              className="block w-full bg-white text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
             />
 
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -66,7 +66,7 @@ export default function SubirReciboPage() {
               disabled={!file || submitting}
               className="mt-4 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-300"
             >
-              {submitting ? "Procesando…" : "Analizar recibo"}
+              {submitting ? "Processing…" : "Analyze receipt"}
             </button>
           </form>
         ) : (
@@ -77,7 +77,7 @@ export default function SubirReciboPage() {
               onClick={handleReset}
               className="mt-4 text-sm text-gray-500 hover:underline"
             >
-              ← Subir otro recibo
+              ← Upload another receipt
             </button>
           </div>
         )}

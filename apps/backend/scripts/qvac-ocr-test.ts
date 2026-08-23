@@ -1,7 +1,7 @@
 /**
- * Fase 1 — runs QVAC OCR over the 5 test receipts (fixtures/receipts/) and
- * writes raw output to fixtures/ocr-results.md, per CONTEXTO-PROYECTO.md §8
- * ("documentar el output crudo"). Run with `npm run qvac:ocr-test` from
+ * Runs QVAC OCR over the 5 test receipts (fixtures/receipts/) and writes
+ * raw output to fixtures/ocr-results.md, per PROJECT-CONTEXT.md §8
+ * ("document the raw output"). Run with `npm run qvac:ocr-test` from
  * apps/backend.
  */
 import { loadModel, ocr, unloadModel, close, OCR_LATIN } from "@qvac/sdk";
@@ -33,9 +33,9 @@ async function main() {
   console.log(`▸ Model loaded. Model ID: ${modelId}`);
 
   const results: string[] = [
-    "# QVAC OCR — resultados crudos (Fase 1)",
+    "# QVAC OCR — raw results",
     "",
-    `Modelo: OCR_LATIN. Generado: ${new Date().toISOString()}`,
+    `Model: OCR_LATIN. Generated: ${new Date().toISOString()}`,
     "",
   ];
 
@@ -51,9 +51,9 @@ async function main() {
     const result = await blocks;
     const elapsedMs = Date.now() - start;
 
-    results.push(`## ${file}`, "", `Tiempo: ${elapsedMs}ms`, "");
+    results.push(`## ${file}`, "", `Time: ${elapsedMs}ms`, "");
     if (result.length === 0) {
-      results.push("_(sin bloques detectados)_", "");
+      results.push("_(no blocks detected)_", "");
     } else {
       results.push("```");
       for (const block of result) {

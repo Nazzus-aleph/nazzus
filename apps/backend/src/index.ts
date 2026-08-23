@@ -1,7 +1,7 @@
 import cors from "cors";
 import express from "express";
 import { receiptsRouter } from "./routes/receipts.js";
-import { pedidosRouter } from "./routes/pedidos.js";
+import { ordersRouter } from "./routes/orders.js";
 import { chatRouter } from "./routes/chat.js";
 import { warmUpModels } from "./services/receiptPipeline.js";
 import { syncWooCommerceToRag, syncReceiptsToRag } from "./lib/chatbot.js";
@@ -17,7 +17,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/receipts", receiptsRouter);
-app.use("/api/pedidos", pedidosRouter);
+app.use("/api/orders", ordersRouter);
 app.use("/api/chat", chatRouter);
 
 app.listen(port, () => {
@@ -35,33 +35,33 @@ app.listen(port, () => {
       );
     });
 
-  // Chatbot (not part of the ReciboIA track submission — see chatbot.ts).
+  // Chatbot (not part of the ReceiptAI track submission — see chatbot.ts).
   // Two independent syncs: receipts need zero external config and are the
   // primary use case; WooCommerce is additive when credentials exist. One
   // failing (typically WooCommerce, no .env.local) never blocks the other —
   // the chat stays useful for receipt questions either way.
-  console.log("▸ Syncing recibos into RAG (chatbot)...");
+  console.log("▸ Syncing receipts into RAG (chatbot)...");
   syncReceiptsToRag()
     .then(({ receiptsIngested }) =>
-      console.log(`▸ RAG listo: ${receiptsIngested} recibos indexados.`),
+      console.log(`▸ RAG ready: ${receiptsIngested} receipts indexed.`),
     )
     .catch((error) => {
-      console.error("✖ Sync de recibos a RAG falló:", error);
-      console.error("  /api/chat reintentará en la primera consulta.");
+      console.error("✖ Receipts RAG sync failed:", error);
+      console.error("  /api/chat will retry on the first query.");
     });
 
   console.log("▸ Syncing WooCommerce data into RAG (chatbot)...");
   syncWooCommerceToRag()
     .then(({ productsIngested, ordersIngested }) =>
       console.log(
-        `▸ RAG listo: ${productsIngested} productos, ${ordersIngested} pedidos de WooCommerce.`,
+        `▸ RAG ready: ${productsIngested} products, ${ordersIngested} WooCommerce orders.`,
       ),
     )
     .catch((error) => {
       console.error(
-        "✖ Sync de WooCommerce a RAG falló (el chat de recibos sigue funcionando igual):",
+        "✖ WooCommerce RAG sync failed (receipts chat still works fine):",
         error,
       );
-      console.error("  /api/chat/sync reintentará WooCommerce manualmente.");
+      console.error("  /api/chat/sync will retry WooCommerce manually.");
     });
 });

@@ -1,5 +1,5 @@
 /**
- * Fase 5 — wires the real pipeline together: QVAC OCR -> QVAC Text
+ * Wires the real pipeline together: QVAC OCR -> QVAC Text
  * Generation (structure) -> rules engine -> QVAC Text Generation (explain).
  * This is the only place all four pieces (lib/qvac.ts + rulesEngine.ts +
  * receiptsService.ts) meet — kept separate from both so neither has to

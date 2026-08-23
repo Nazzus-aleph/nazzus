@@ -1,6 +1,6 @@
 /**
- * Fase 2 — full pipeline test: OCR -> structure into JSON, over the 5 test
- * receipts from Fase 1. Writes fixtures/structured-results.md. Run with
+ * Full pipeline test: OCR -> structure into JSON, over the 5 test receipts.
+ * Writes fixtures/structured-results.md. Run with
  * `npm run qvac:structure-test` from apps/backend.
  */
 import {
@@ -45,9 +45,9 @@ async function main() {
   const extractionModelId = await loadExtractionModel();
 
   const results: string[] = [
-    "# QVAC OCR + estructuración — resultados (Fase 2)",
+    "# QVAC OCR + structuring — results",
     "",
-    `Generado: ${new Date().toISOString()}`,
+    `Generated: ${new Date().toISOString()}`,
     "",
   ];
 
@@ -55,7 +55,7 @@ async function main() {
 
   for (const file of files) {
     const imagePath = path.join(receiptsDir, file);
-    console.log(`\n▸ Procesando: ${file}`);
+    console.log(`\n▸ Processing: ${file}`);
 
     const { blocks } = ocr({
       modelId: ocrModelId,
@@ -94,12 +94,12 @@ async function main() {
   results.push(
     "---",
     "",
-    `**Tasa de éxito: ${successCount}/${files.length} extraídos con confianza.**`,
+    `**Success rate: ${successCount}/${files.length} extracted with confidence.**`,
   );
 
   writeFileSync(outPath, results.join("\n"));
   console.log(`\n▸ Written: ${outPath}`);
-  console.log(`▸ Tasa de éxito: ${successCount}/${files.length}`);
+  console.log(`▸ Success rate: ${successCount}/${files.length}`);
 
   await unloadModel({ modelId: ocrModelId });
   await unloadExtractionModel();

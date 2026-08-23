@@ -1,6 +1,6 @@
 /**
- * Deterministic if/else rules engine — mirrors reglas_negocio.json from
- * CONTEXTO-PROYECTO.md. The LLM/OCR side (QVAC, per the team's real plan)
+ * Deterministic if/else rules engine — mirrors business_rules.json from
+ * PROJECT-CONTEXT.md. The LLM/OCR side (QVAC, per the team's real plan)
  * never decides the outcome; it only extracts data and drafts the
  * explanation sentence. This keeps the decision auditable and impossible to
  * hallucinate a threshold for.
@@ -11,24 +11,23 @@ import { dirname, join } from "node:path";
 import type { Decision, DecisionStatus, ExtractedData } from "../types/receipt.js";
 import { draftExplanation } from "../lib/qvac.js";
 
-interface ReglasNegocio {
-  proveedores_autorizados: string[];
-  limites_por_categoria: Record<string, number>;
-  tipo_cambio_usd_crc: number;
+interface BusinessRules {
+  authorized_vendors: string[];
+  category_limits: Record<string, number>;
+  usd_to_crc_rate: number;
 }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const reglas: ReglasNegocio = JSON.parse(
-  readFileSync(join(__dirname, "..", "data", "reglas_negocio.json"), "utf-8"),
+const rules: BusinessRules = JSON.parse(
+  readFileSync(join(__dirname, "..", "data", "business_rules.json"), "utf-8"),
 );
 
-const PROVEEDORES_AUTORIZADOS = new Set(reglas.proveedores_autorizados);
-const LIMITES_POR_CATEGORIA: Record<string, number> =
-  reglas.limites_por_categoria;
-// limites_por_categoria is CRC-denominated — USD amounts get converted
-// through this before ever being compared against a limit. Manually
-// maintained (see reglas_negocio.json's _comment_tipo_cambio), no live fetch.
-const TIPO_CAMBIO_USD_CRC = reglas.tipo_cambio_usd_crc;
+const AUTHORIZED_VENDORS = new Set(rules.authorized_vendors);
+const CATEGORY_LIMITS: Record<string, number> = rules.category_limits;
+// category_limits is CRC-denominated — USD amounts get converted through
+// this before ever being compared against a limit. Manually maintained (see
+// business_rules.json's _comment_exchange_rate), no live fetch.
+const USD_TO_CRC_RATE = rules.usd_to_crc_rate;
 
 interface RuleOutcome {
   status: DecisionStatus;
@@ -44,60 +43,60 @@ function decide(
 ): RuleOutcome {
   if (
     !extractionConfident ||
-    extracted.proveedor === null ||
-    extracted.monto === null ||
-    extracted.categoria === null
+    extracted.vendor === null ||
+    extracted.amount === null ||
+    extracted.category === null
   ) {
     return {
-      status: "no_pude_leer",
+      status: "unreadable",
       reason:
-        "No se pudo extraer el proveedor y/o el monto con confianza suficiente — se marca para revisión manual en vez de forzar una decisión.",
+        "Could not extract the vendor and/or amount with enough confidence — flagged for manual review instead of forcing a decision.",
     };
   }
 
-  const { proveedor, monto, categoria } = extracted;
-  // moneda is only null when monto is too (see structureReceipt) — the
-  // !extractionConfident / monto === null guard above already excludes
+  const { vendor, amount, category } = extracted;
+  // currency is only null when amount is too (see structureReceipt) — the
+  // !extractionConfident / amount === null guard above already excludes
   // that case, so this is always "CRC" or "USD" here.
-  const moneda = extracted.moneda ?? "CRC";
-  const limite = LIMITES_POR_CATEGORIA[categoria];
-  const montoEnCRC = moneda === "USD" ? monto * TIPO_CAMBIO_USD_CRC : monto;
-  const montoTexto =
-    moneda === "USD"
-      ? `${formatMonto(monto, moneda)} (≈${formatMonto(montoEnCRC, "CRC")} al tipo de cambio de ₡${TIPO_CAMBIO_USD_CRC}/USD)`
-      : formatMonto(monto, moneda);
+  const currency = extracted.currency ?? "CRC";
+  const limit = CATEGORY_LIMITS[category];
+  const amountInCRC = currency === "USD" ? amount * USD_TO_CRC_RATE : amount;
+  const amountText =
+    currency === "USD"
+      ? `${formatAmount(amount, currency)} (≈${formatAmount(amountInCRC, "CRC")} at the exchange rate of ₡${USD_TO_CRC_RATE}/USD)`
+      : formatAmount(amount, currency);
 
-  if (!PROVEEDORES_AUTORIZADOS.has(proveedor)) {
+  if (!AUTHORIZED_VENDORS.has(vendor)) {
     return {
-      status: "revisar",
-      reason: `"${proveedor}" no está en la lista de proveedores autorizados — se recomienda revisión antes de aprobar.`,
+      status: "review",
+      reason: `"${vendor}" is not on the list of authorized vendors — review is recommended before approving.`,
     };
   }
 
-  if (limite === undefined) {
+  if (limit === undefined) {
     return {
-      status: "revisar",
-      reason: `La categoría "${categoria}" no tiene un límite definido en reglas_negocio.json — se recomienda revisión.`,
+      status: "review",
+      reason: `The "${category}" category has no limit defined in business_rules.json — review is recommended.`,
     };
   }
 
-  if (montoEnCRC > limite * 2) {
+  if (amountInCRC > limit * 2) {
     return {
-      status: "rechazado",
-      reason: `El gasto de ${montoTexto} en ${categoria} supera el doble del límite (${formatMonto(limite, "CRC")}) para esta categoría.`,
+      status: "rejected",
+      reason: `The ${amountText} expense on ${category} exceeds double the limit (${formatAmount(limit, "CRC")}) for this category.`,
     };
   }
 
-  if (montoEnCRC > limite) {
+  if (amountInCRC > limit) {
     return {
-      status: "revisar",
-      reason: `El gasto de ${montoTexto} en ${categoria} supera el límite de ${formatMonto(limite, "CRC")} para esta categoría, se recomienda revisión.`,
+      status: "review",
+      reason: `The ${amountText} expense on ${category} exceeds the ${formatAmount(limit, "CRC")} limit for this category, review is recommended.`,
     };
   }
 
   return {
-    status: "aprobado",
-    reason: `"${proveedor}" es un proveedor autorizado y el monto de ${montoTexto} está dentro del límite de ${categoria} (${formatMonto(limite, "CRC")}).`,
+    status: "approved",
+    reason: `"${vendor}" is an authorized vendor and the ${amountText} amount is within the ${category} limit (${formatAmount(limit, "CRC")}).`,
   };
 }
 
@@ -130,9 +129,9 @@ export async function evaluateReceiptWithExplanation(
   return { status, explanation };
 }
 
-function formatMonto(monto: number, moneda: "CRC" | "USD"): string {
-  if (moneda === "USD") {
-    return `US$${monto.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function formatAmount(amount: number, currency: "CRC" | "USD"): string {
+  if (currency === "USD") {
+    return `US$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
-  return `₡${monto.toLocaleString("es-CR")}`;
+  return `₡${amount.toLocaleString("en-US")}`;
 }

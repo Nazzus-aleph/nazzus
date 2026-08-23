@@ -1,7 +1,7 @@
 /**
  * In-memory mock store — stands in for the QVAC OCR/extraction output while
  * the dashboard is developed against this stack. Seeded with the 5 test
- * cases required by CONTEXTO-PROYECTO.md § 8 (including one low-confidence
+ * cases required by PROJECT-CONTEXT.md § 8 (including one low-confidence
  * case), each run through the same rules engine the real pipeline will use.
  */
 import { randomUUID } from "node:crypto";
@@ -30,85 +30,85 @@ function makeReceipt(
 
 const receipts: ReceiptWithDecision[] = [
   makeReceipt(
-    "factura-mayorista-001.pdf",
+    "wholesale-invoice-001.pdf",
     {
-      proveedor: "Proveedor Mayorista XYZ",
-      fecha: "2026-08-10",
-      monto: 320000,
-      moneda: "CRC",
-      categoria: "mercaderia",
-      items: ["Camisetas x200", "Envío interno"],
+      vendor: "Wholesale Vendor XYZ",
+      date: "2026-08-10",
+      amount: 320000,
+      currency: "CRC",
+      category: "merchandise",
+      items: ["T-shirts x200", "Internal shipping"],
     },
     true,
     "2026-08-10T09:12:00.000Z",
   ),
   makeReceipt(
-    "comprobante-envio-014.jpg",
+    "shipping-receipt-014.jpg",
     {
-      proveedor: "Correo Nacional",
-      fecha: "2026-08-11",
-      monto: 68000,
-      moneda: "CRC",
-      categoria: "envio_logistica",
-      items: ["Envío nacional x30 paquetes"],
+      vendor: "National Mail",
+      date: "2026-08-11",
+      amount: 68000,
+      currency: "CRC",
+      category: "shipping",
+      items: ["National shipping x30 packages"],
     },
     true,
     "2026-08-11T14:03:00.000Z",
   ),
   makeReceipt(
-    "meta-ads-agosto.png",
+    "meta-ads-august.png",
     {
       // USD on purpose — Meta Ads bills in dollars in real life, and this is
-      // the one mock entry that demos moneda !== "CRC" on the dashboard.
-      // 125 USD ~= 65,000 CRC at the configured tipo_cambio_usd_crc, so it
-      // still lands "aprobado" like the original CRC-only version did.
-      proveedor: "Meta Ads",
-      fecha: "2026-08-12",
-      monto: 125,
-      moneda: "USD",
-      categoria: "publicidad",
-      items: ["Campaña conversiones agosto"],
+      // the one mock entry that demos currency !== "CRC" on the dashboard.
+      // 125 USD ~= 65,000 CRC at the configured usd_to_crc_rate, so it
+      // still lands "approved" like the original CRC-only version did.
+      vendor: "Meta Ads",
+      date: "2026-08-12",
+      amount: 125,
+      currency: "USD",
+      category: "advertising",
+      items: ["August conversions campaign"],
     },
     true,
     "2026-08-12T08:45:00.000Z",
   ),
   makeReceipt(
-    "comision-meli-julio.pdf",
+    "meli-commission-july.pdf",
     {
-      proveedor: "Mercado Libre - Comisiones",
-      fecha: "2026-08-05",
-      monto: 45000,
-      moneda: "CRC",
-      categoria: "comision_marketplace",
-      items: ["Comisión ventas julio"],
+      vendor: "Mercado Libre - Commissions",
+      date: "2026-08-05",
+      amount: 45000,
+      currency: "CRC",
+      category: "marketplace_commission",
+      items: ["July sales commission"],
     },
     true,
     "2026-08-05T11:30:00.000Z",
   ),
   makeReceipt(
-    "recibo-borroso-020.jpg",
+    "blurry-receipt-020.jpg",
     {
-      proveedor: null,
-      fecha: null,
-      monto: null,
-      moneda: null,
-      categoria: null,
+      vendor: null,
+      date: null,
+      amount: null,
+      currency: null,
+      category: null,
       items: [],
     },
     false,
     "2026-08-13T16:20:00.000Z",
   ),
-  // Sixth case, beyond the doc's minimum 5 — covers "rechazado" (>2x
-  // límite) so the dashboard demo shows all 4 decision states.
+  // Sixth case, beyond the doc's minimum 5 — covers "rejected" (>2x limit)
+  // so the dashboard demo shows all 4 decision states.
   makeReceipt(
-    "google-ads-campana-grande.pdf",
+    "google-ads-big-campaign.pdf",
     {
-      proveedor: "Google Ads",
-      fecha: "2026-08-14",
-      monto: 250000,
-      moneda: "CRC",
-      categoria: "publicidad",
-      items: ["Campaña de branding Q3"],
+      vendor: "Google Ads",
+      date: "2026-08-14",
+      amount: 250000,
+      currency: "CRC",
+      category: "advertising",
+      items: ["Q3 branding campaign"],
     },
     true,
     "2026-08-14T10:00:00.000Z",
