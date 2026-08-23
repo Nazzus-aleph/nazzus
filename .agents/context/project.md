@@ -148,15 +148,54 @@ npm run lint                # lints all workspaces
   (replacing the synthetic fixtures, still owed per Fase 1) will likely
   behave more consistently than these renders.
 
-**Not done yet** (Fase 5, full integration — no issue filed yet): wiring the
-real OCR → structure → rules pipeline into `/api/receipts` (still seeded
-mock data) and adding the WooCommerce cross-reference. On that second
-point: re-checked the semantics before building anything — WooCommerce
-`orders` here are the store's *sales* orders (money coming in from
-customers), while receipts are the business's *expenses* (money going out
-to suppliers/ad platforms). There's no natural join key between the two
+## Status — Fase 4 (Interfaz web) done
+
+- Andrés's work (PR #15, merged): `/subir` upload form, `POST
+  /api/receipts/upload` (multer), `mockExtractor.ts` — built decoupled from
+  where `extracted` comes from, which is exactly what let Fase 5 swap the
+  mock for the real pipeline without touching the route's shape.
+
+## Status — Fase 5 (Integración) done
+
+- `receiptPipeline.ts` — the one place OCR (`lib/qvac.ts`), extraction
+  (`lib/qvac.ts`), the rules engine (`rulesEngine.ts`), and storage
+  (`receiptsService.ts`) all meet. `processReceiptUpload(buffer, fileName)`
+  runs the full chain; `warmUpModels()` preloads both QVAC models once at
+  server startup (index.ts, after `app.listen` so `/health` responds
+  immediately even while models are still loading).
+- `POST /api/receipts/upload` now calls the real pipeline instead of
+  `mockExtract`. On a pipeline failure (model crash, OCR error), it stores
+  a `no_pude_leer` receipt with an explanation instead of a raw 500 — same
+  "flag uncertainty, don't fake a result" contract as everywhere else.
+- **Verified against real HTTP, not just scripts**: uploaded all 5 fixtures
+  via actual `multipart/form-data` POST requests (not the qvac:*-test
+  scripts) to a running server, confirmed each is stored and retrievable
+  via `GET /api/receipts`. Results: mercadería → revisar (proveedor not an
+  exact match), envío → no_pude_leer, publicidad → revisar, comisión →
+  revisar ("Mercado Libre" ≠ "Mercado Libre - Comisiones", exact-match
+  strictness working as designed), mala luz → no_pude_leer. 2/4 states in
+  this run — consistent with the Fase 3 finding (non-deterministic
+  sampling + exact-match rules on synthetic fixtures don't reliably hit
+  aprobado/rechazado every run).
+- **Each upload takes on the order of a minute** — OCR + up to 2 structure
+  attempts + explanation are sequential completion() calls against a local
+  4B model on CPU. Not a bug, just the real latency; worth measuring
+  precisely (not estimating) for the submission's required latency figure
+  (§11 checklist).
+- `mockExtractor.ts` kept in the repo, unwired, as a documented emergency
+  fallback if QVAC fails to load on a laptop during the actual demo — see
+  the comment at the top of that file for how to swap it back in.
+
+**Not done** (flagged, not silently skipped): the WooCommerce cross-reference
+mentioned in Fase 0/2/3. Re-checked the semantics before building anything —
+WooCommerce `orders` here are the store's *sales* orders (money coming in
+from customers), while receipts are the business's *expenses* (money going
+out to suppliers/ad platforms). There's no natural join key between the two
 (a receipt's proveedor doesn't correspond to a customer billing name on an
-order). Flagging this now rather than building a match function that
-doesn't actually mean anything — worth a real conversation with the team
-before Fase 5 about what "cross-check against WooCommerce" should
-concretely compare.
+order). Needs a real team conversation about what "cross-check against
+WooCommerce" should concretely compare before anyone builds a matcher.
+
+Also still owed: real photos replacing the synthetic fixtures (Fase 1),
+and Fase 6 (submission — README, permalinks, video, latency numbers,
+model/hardware details) is José's per the team's role split, not something
+to build unilaterally here.
