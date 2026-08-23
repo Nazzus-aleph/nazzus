@@ -1,287 +1,287 @@
-# ReciboIA — Contexto del proyecto para desarrolladores
+# ReceiptAI — Project context for developers
 
-**Hackathon:** Aleph Hackathon 2026 **Track:** QVAC — Track 1: Local agents that replace operations work **Equipo:** 4 personas — Danny Carvajal (coordinación), Juanpredev (técnico/backend), Andres Nuñez (frontend), Jose Araya (cara del equipo / entrega) **Tiempo disponible:** 19 horas **Premio en juego:** $1,000 USDt (1er lugar del track)
+**Hackathon:** Aleph Hackathon 2026 **Track:** QVAC — Track 1: Local agents that replace operations work **Team:** 4 people — Danny Carvajal (coordination), Juanpredev (technical/backend), Andres Nuñez (frontend), Jose Araya (team face / delivery) **Time available:** 19 hours **Prize on the line:** $1,000 USDt (1st place in the track)
 
-Este documento es la fuente de verdad del proyecto. Cualquier agente de IA (Claude Code, Cursor, Copilot, etc.) que ayude a programar esto debe leer este archivo completo antes de tocar código.
+This document is the project's source of truth. Any AI agent (Claude Code, Cursor, Copilot, etc.) helping to code this must read this entire file before touching any code.
 
 ---
 
-## 0\. Roles y responsabilidades (definido por el equipo)
+## 0\. Roles and responsibilities (defined by the team)
 
-| Persona | Rol | Qué le toca concretamente |
+| Person | Role | What they concretely own |
 | :---- | :---- | :---- |
-| **Juanpredev** | Técnico / backend | Arma el repo. Construye el JSON bien estructurado que es el source of truth del proyecto (`reglas_negocio.json` \+ la estructura de datos que devuelve el agente), incluyendo el criterio técnico de las reglas. Es el que más sabe del grupo, así que también lidera la integración real de QVAC (OCR \+ Text Generation) — Fases 0, 1, 2 y 3 del plan de abajo. |
-| **Andres Nuñez** | Frontend | Arma la página con ayuda de Claude: HTML, formulario de upload, que se vea prolijo y sea fácil de usar. Fase 4 del plan de abajo. |
-| **Jose Araya** | Cara del equipo / entrega | Decisión unánime del grupo. Apenas el proyecto empiece a tomar forma, arma el pitch, el README que pide la submission (explicando todo lo que se construyó), y lidera el video demo (edición en CapCut). Fase 6 del plan de abajo — pero puede empezar el borrador de pitch/README en paralelo, no hace falta esperar a que todo esté terminado. |
-| **Danny Carvajal** | Coordinación / apoyo general | Divide tareas, arma el planeamiento (este documento), y ayuda donde haga falta — apoyo en Fase 5 (integración) y en lo que se trabe en cualquier otra fase. |
+| **Juanpredev** | Technical / backend | Sets up the repo. Builds the well-structured JSON that is the project's source of truth (`business_rules.json` \+ the data structure the agent returns), including the technical criteria for the rules. Knows the most out of the group, so also leads the real QVAC integration (OCR \+ Text Generation) — Phases 0, 1, 2, and 3 of the plan below. |
+| **Andres Nuñez** | Frontend | Builds the page with Claude's help: HTML, upload form, keeping it clean and easy to use. Phase 4 of the plan below. |
+| **Jose Araya** | Team face / delivery | Unanimous group decision. As soon as the project starts taking shape, puts together the pitch, the README the submission requires (explaining everything that was built), and leads the demo video (editing in CapCut). Phase 6 of the plan below — but can start the pitch/README draft in parallel, no need to wait until everything is finished. |
+| **Danny Carvajal** | Coordination / general support | Splits up tasks, puts together the planning (this document), and helps wherever needed — support in Phase 5 (integration) and wherever any other phase gets stuck. |
 
-**Regla práctica:** Juanpredev es la única persona que debería estar tocando la lógica de QVAC/reglas al mismo tiempo que otro — si Andres o Danny necesitan tocar ese código, coordinar antes para no pisarse.
-
----
-
-## 1\. Qué es el proyecto (en una frase)
-
-Una app web donde alguien sube la foto o PDF de un gasto operativo de un ecommerce (factura de mercadería, comprobante de envío, recibo de publicidad, factura de comisión de marketplace). Un agente de IA corriendo 100% local con QVAC (sin cloud, sin API keys externas) lee el documento, extrae los datos, los compara contra reglas de gasto del negocio, y devuelve una decisión con explicación en lenguaje simple.
+**Practical rule:** Juanpredev is the only person who should be touching the QVAC/rules logic at the same time as someone else — if Andres or Danny need to touch that code, coordinate first so nobody steps on each other.
 
 ---
 
-## 2\. Por qué este proyecto y no otro
+## 1\. What the project is (in one sentence)
 
-El brief oficial del track dice, casi textual:
+A web app where someone uploads a photo or PDF of an ecommerce operating expense (a merchandise/wholesale invoice, a shipping receipt, an advertising receipt, a marketplace commission invoice). An AI agent running 100% locally with QVAC (no cloud, no external API keys) reads the document, extracts the data, compares it against the business's expense rules, and returns a decision with a plain-language explanation.
+
+---
+
+## 2\. Why this project and not another
+
+The track's official brief says, almost verbatim:
 
 > "Invoice reconciliation. Ingest invoices (PDFs, photos, scans) with OCR, extract line items, match them against purchase orders or bank statements, and flag mismatches with an explanation a human can check in five seconds. This is the flagship use case; nail it, and you're competitive."
 
-Esto es el proyecto, casi palabra por palabra. No hay que inventar nada más ambicioso — hay que ejecutar esto bien.
+This is the project, nearly word for word. There's no need to invent anything more ambitious — the job is to execute this well.
 
-También dice qué hace fuerte a una submission:
+It also says what makes a submission strong:
 
 > "it works on messy real inputs, not one handpicked clean PDF… it shows its reasoning so a human can audit it… an agent that flags uncertainty beats one that confidently hallucinates a number."
 
-Traducido a requisitos concretos:
+Translated into concrete requirements:
 
-1. Probar con inputs sucios de verdad (mala luz, no solo un PDF prolijo elegido a dedo)  
-2. Cada decisión debe mostrar el "por qué" en una frase que una persona valide en 5 segundos  
-3. Si el agente no está seguro de un dato, debe decirlo — nunca inventar un número con confianza
+1. Test with genuinely messy inputs (low light, not just one neatly hand-picked PDF)
+2. Every decision must show the "why" in a sentence a person can validate in 5 seconds
+3. If the agent isn't sure about a piece of data, it must say so — never confidently make up a number
 
-**Cobertura de los 5 sub-casos que lista el brief del track** (detalle completo en la Sección 10): el proyecto cubre de forma sólida invoice reconciliation (el flagship), NLP-to-finance, y multimodal document understanding. Payment and transaction analysis se cubre solo si se llega a la mejora de duplicados. Post-trigger credit risk workflow queda deliberadamente fuera de scope — es un flujo distinto, no una variación del que estamos construyendo. El brief dice explícitamente que con el caso flagship bien hecho ya se es competitivo, así que no hace falta forzar los 5\.
-
----
-
-## 3\. Reglas duras — qué NO construir bajo ninguna circunstancia
-
-Con 19 horas, cualquiera de estas cosas puede hacer fallar todo el proyecto. No se negocian, aunque sobre tiempo:
-
-- ❌ Nada de Hacienda ni ninguna API gubernamental. Requiere OAuth2, firma digital XAdES, XML con namespaces específicos, clave de 50 dígitos. Es un proyecto en sí mismo, no una feature de 2 horas.  
-- ❌ Nada de WDK ni wallets reales. Requiere fondos de prueba, configuración de red, riesgo de fallar en vivo durante la demo.  
-- ❌ Ninguna llamada a una API externa de ningún tipo (clima, tipo de cambio, lo que sea). Si se cae el wifi de la sede, se cae la demo. Todo debe poder correr sin internet.  
-- ❌ Lectura de extractos bancarios completos  
-- ❌ Resumen de contratos legales  
-- ❌ Documentos manuscritos  
-- ❌ Exportar a múltiples formatos (con mostrarlo en pantalla alcanza)  
-- ❌ Cualquier decisión que no sea la comparación de reglas descrita en la Sección 7  
-- ❌ Post-trigger credit risk workflow (uno de los 5 sub-casos oficiales del track — ver tabla de cobertura en la Sección 10). Es un flujo distinto: dispara un umbral, junta documentos, resume exposición, redacta nota interna, propone acción, rutea a una persona. No es una variación del flujo de aprobación de gastos, es otro producto. Queda fuera a propósito, no por olvido.  
-- ❌ Gestión de inventario, importación, logística end-to-end — el proyecto es solo aprobación de gastos a partir de recibos  
-- ❌ RAG sobre las reglas de negocio (no aporta al criterio del track, resta tiempo)  
-- ❌ Deploy en Vercel/hosting con la inferencia corriendo en un servidor. Toda la inferencia de QVAC debe correr local, en la laptop que hace la demo. Si se usa Vercel para algo, es solo cascarita visual del frontend — nunca la IA.
-
-Estas cosas van en el README como "roadmap futuro", nunca como algo que se intenta construir ahora.
+**Coverage of the track's 5 official sub-cases** (full detail in Section 10): the project solidly covers invoice reconciliation (the flagship), NLP-to-finance, and multimodal document understanding. Payment and transaction analysis is only covered if the duplicate-detection stretch goal gets built. Post-trigger credit risk workflow is deliberately out of scope — it's a different flow, not a variation of the one we're building. The brief explicitly says that nailing the flagship case alone already makes you competitive, so there's no need to force all 5.
 
 ---
 
-## 4\. Stack técnico
+## 3\. Hard rules — what NOT to build under any circumstances
 
-- **Lenguaje:** Python  
-- **SDK de IA:** `tetherto-qvac-sdk` — inferencia 100% local, modelo 4B, documentación real en [https://docs.qvac.tether.io/python-sdk/](https://docs.qvac.tether.io/python-sdk/)  
-- **Capabilities de QVAC usadas:** OCR \+ Text Generation (nada más)  
-- **Backend/web:** Flask o FastAPI, un solo endpoint de upload  
-- **Frontend:** HTML simple, sin framework pesado  
-- **Datos de reglas:** archivo JSON local, no base de datos
+With 19 hours, any of these things can sink the entire project. Non-negotiable, even with time to spare:
 
-Dos cosas del SDK a tener en cuenta antes de programar (según el brief oficial del track):
+- ❌ Nothing involving Hacienda (Costa Rica's tax authority) or any government API. Requires OAuth2, XAdES digital signatures, XML with specific namespaces, a 50-digit key. It's a project in itself, not a 2-hour feature.
+- ❌ No WDK or real wallets. Requires test funds, network configuration, risk of failing live during the demo.
+- ❌ No calls to any external API of any kind (weather, exchange rate, whatever). If the venue's wifi drops, the demo drops with it. Everything must be able to run without internet.
+- ❌ Reading full bank statements
+- ❌ Summarizing legal contracts
+- ❌ Handwritten documents
+- ❌ Exporting to multiple formats (showing it on screen is enough)
+- ❌ Any decision that isn't the rules comparison described in Section 7
+- ❌ Post-trigger credit risk workflow (one of the track's 5 official sub-cases — see coverage table in Section 10). It's a different flow: triggers off a threshold, gathers documents, summarizes exposure, drafts an internal note, proposes an action, routes it to a person. It's not a variation of the expense-approval flow, it's a different product. Left out on purpose, not by oversight.
+- ❌ Inventory management, import, end-to-end logistics — the project is only expense approval from receipts
+- ❌ RAG over the business rules (doesn't help with the track's judging criteria, costs time)
+- ❌ Deploying to Vercel/hosting with inference running on a server. All QVAC inference must run locally, on the laptop doing the demo. If Vercel is used for anything, it's only as a visual frontend shell — never the AI.
 
-- VisionPsy no está soportado todavía por el SDK. No usarlo aunque aparezca en la documentación o en el modelo — usar las capabilities de OCR y multimodal del SDK directamente en su lugar.  
-- Plan B si falla la integración nativa: QVAC expone un servidor HTTP local compatible con la API de OpenAI ([https://docs.qvac.tether.io/cli/http-server/](https://docs.qvac.tether.io/cli/http-server/)). Apuntar el código a localhost en vez de a una nube sigue contando como inferencia local válida para el track — es una alternativa legítima si el SDK nativo da problemas de setup a último momento.
-
-**Regla para agentes de IA que programen esto:**
-
-- No inventar funciones del SDK que no existan — revisar la documentación real antes de escribir código que la use. El brief del track es explícito: métodos alucinados, código muerto, o un README que describe capacidades que no existen se descartan sin revisión adicional.  
-- Mantener el código simple: esto es un MVP de hackathon, no un producto final  
-- Todo el procesamiento de IA corre local, nunca llamar a una API de IA en la nube  
-- Antes de armar la submission final, correr el proyecto con inputs que nadie del equipo eligió de antemano (ej. que alguien fuera del desarrollo suba un recibo sorpresa) — el brief penaliza explícitamente una demo que solo funciona con un input elegido a dedo.
+These items go in the README as "future roadmap," never as something being attempted now.
 
 ---
 
-## 5\. Flujo end-to-end
+## 4\. Technical stack
 
-Usuario sube imagen/PDF de un gasto del ecommerce
+- **Language:** Python
+- **AI SDK:** `tetherto-qvac-sdk` — 100% local inference, 4B model, real documentation at [https://docs.qvac.tether.io/python-sdk/](https://docs.qvac.tether.io/python-sdk/)
+- **QVAC capabilities used:** OCR \+ Text Generation (nothing else)
+- **Backend/web:** Flask or FastAPI, a single upload endpoint
+- **Frontend:** Plain HTML, no heavy framework
+- **Rules data:** local JSON file, no database
+
+Two things about the SDK to keep in mind before coding (per the track's official brief):
+
+- VisionPsy isn't supported by the SDK yet. Don't use it even if it shows up in the docs or in the model — use the SDK's OCR and multimodal capabilities directly instead.
+- Plan B if native integration fails: QVAC exposes a local HTTP server compatible with the OpenAI API ([https://docs.qvac.tether.io/cli/http-server/](https://docs.qvac.tether.io/cli/http-server/)). Pointing the code at localhost instead of a cloud still counts as valid local inference for the track — it's a legitimate fallback if the native SDK causes last-minute setup trouble.
+
+**Rule for AI agents coding this:**
+
+- Don't make up SDK functions that don't exist — check the real documentation before writing code that uses it. The track's brief is explicit: hallucinated methods, dead code, or a README describing capabilities that don't exist get discarded without further review.
+- Keep the code simple: this is a hackathon MVP, not a finished product
+- All AI processing runs locally, never call a cloud AI API
+- Before putting together the final submission, run the project with inputs no one on the team picked in advance (e.g. have someone outside the dev team upload a surprise receipt) — the brief explicitly penalizes a demo that only works with a hand-picked input.
+
+---
+
+## 5\. End-to-end flow
+
+User uploads an image/PDF of an ecommerce expense
 
  ↓
 
-\[QVAC OCR\] → texto crudo del documento
+\[QVAC OCR\] → raw text from the document
 
  ↓
 
-\[QVAC Text Generation\] → JSON estructurado
+\[QVAC Text Generation\] → structured JSON
 
- { "proveedor": str, "fecha": str, "monto": number,
+ { "vendor": str, "date": str, "amount": number,
 
-   "categoria": str, "items": \[str\] }
+   "category": str, "items": \[str\] }
 
  ↓
 
-¿Extracción completa y con confianza razonable?
+Complete extraction with reasonable confidence?
 
  │
 
- NO ──┴── SÍ
+ NO ──┴── YES
 
  │         │
 
- │    \[Motor de reglas, código propio, if/else\] → compara contra
+ │    \[Rules engine, plain code, if/else\] → compares against
 
- │    reglas del negocio
-
- │         ↓
-
- │    \[QVAC Text Generation\] → genera explicación en una frase
+ │    the business rules
 
  │         ↓
 
- └────► Interfaz web muestra: datos extraídos \+ decisión \+ explicación
+ │    \[QVAC Text Generation\] → generates a one-sentence explanation
 
-**Por qué el motor de reglas es if/else y no el LLM decidiendo:** reduce el riesgo de que el modelo invente un umbral que no existe. El LLM solo hace OCR, estructura datos, y redacta explicaciones — nunca decide el resultado final. Esto hay que explicarlo así en el README como decisión de diseño, no ocultarlo.
+ │         ↓
 
----
+ └────► Web interface shows: extracted data \+ decision \+ explanation
 
-## 6\. Estados de decisión (4, no 3\)
-
-- ✅ **Aprobado** — cumple todas las reglas  
-- ⚠️ **Revisar** — proveedor no autorizado, o monto supera el límite de su categoría  
-- ❌ **Rechazado** — monto supera 2x el límite de su categoría  
-- 🔍 **No pude leer con confianza** — el OCR o la extracción de datos falló o quedó incompleta (monto o proveedor no se pudieron leer). El agente marca esto para revisión manual en vez de forzar una decisión con un dato inventado. Este cuarto estado es obligatorio, no opcional — es la evidencia concreta que pide el track de que el agente "flags uncertainty" en vez de alucinar.
+**Why the rules engine is if/else and not the LLM deciding:** it reduces the risk of the model inventing a threshold that doesn't exist. The LLM only does OCR, structures data, and drafts explanations — it never decides the final outcome. This needs to be explained in the README as a design decision, not hidden.
 
 ---
 
-## 7\. Reglas de negocio (mock, para el demo)
+## 6\. Decision states (4, not 3)
 
-Archivo `reglas_negocio.json`:
+- ✅ **Approved** — meets all the rules
+- ⚠️ **Review** — unauthorized vendor, or amount exceeds its category's limit
+- ❌ **Rejected** — amount exceeds 2x its category's limit
+- 🔍 **Could not read with confidence** — OCR or data extraction failed or came back incomplete (amount or vendor couldn't be read). The agent flags this for manual review instead of forcing a decision with a made-up value. This fourth state is mandatory, not optional — it's the concrete evidence the track asks for that the agent "flags uncertainty" instead of hallucinating.
+
+---
+
+## 7\. Business rules (mock, for the demo)
+
+`business_rules.json` file:
 
 {
 
-  "proveedores\_autorizados": \[
+  "authorized\_vendors": \[
 
-    "Proveedor Mayorista XYZ",
+    "Wholesale Vendor XYZ",
 
-    "Correo Nacional",
+    "National Mail",
 
     "Meta Ads",
 
     "Google Ads",
 
-    "Mercado Libre \- Comisiones"
+    "Mercado Libre \- Commissions"
 
   \],
 
-  "limites\_por\_categoria": {
+  "category\_limits": {
 
-    "mercaderia": 500000,
+    "merchandise": 500000,
 
-    "envio\_logistica": 50000,
+    "shipping": 50000,
 
-    "publicidad": 100000,
+    "advertising": 100000,
 
-    "comision\_marketplace": 80000
+    "marketplace\_commission": 80000
 
   }
 
 }
 
-**Lógica de decisión:**
+**Decision logic:**
 
-- Proveedor no está en la lista autorizada → Revisar  
-- Monto \> límite de su categoría → Revisar  
-- Monto \> 2x el límite → Rechazado  
-- Todo dentro de reglas → Aprobado  
-- Extracción incompleta/dudosa → No pude leer con confianza
+- Vendor isn't on the authorized list → Review
+- Amount \> its category's limit → Review
+- Amount \> 2x the limit → Rejected
+- Everything within the rules → Approved
+- Incomplete/uncertain extraction → Could not read with confidence
 
-**Ejemplo de explicación esperada del modelo:** "El gasto de ₡65,000 en publicidad supera el límite mensual de ₡50,000 para esta categoría, se recomienda revisión."
-
----
-
-## 8\. Set de datos de prueba (obligatorio, no usar solo 1 caso)
-
-Mínimo 5 recibos/facturas, cubriendo:
-
-1. Una factura de mercadería/proveedor mayorista  
-2. Un comprobante de envío/logística  
-3. Un recibo de publicidad (ej. captura de un cargo de Meta/Google Ads)  
-4. Una factura de comisión de marketplace  
-5. Uno con mala luz o borroso — **obligatorio**, el brief del track lo menciona explícitamente como el tipo de input que hace fuerte a una submission
-
-Al final, registrar y mostrar la tasa de éxito real (ej. "4 de 5 extraídos correctamente") en el README y en el video. Esta cifra es evidencia, no un detalle cosmético.
+**Example explanation expected from the model:** "The ₡65,000 expense on advertising exceeds the ₡50,000 monthly limit for this category, review is recommended."
 
 ---
 
-## 9\. Plan de 19 horas — con colchón de emergencia
+## 8\. Test dataset (mandatory, don't just use 1 case)
 
-| Fase | Qué incluye | Tiempo | Responsable | Corte de emergencia si se atrasan |
+At least 5 receipts/invoices, covering:
+
+1. A merchandise/wholesale-vendor invoice
+2. A shipping/logistics receipt
+3. An advertising receipt (e.g. a screenshot of a Meta/Google Ads charge)
+4. A marketplace commission invoice
+5. One with low light or blur — **mandatory**, the track's brief explicitly calls this out as the kind of input that makes a submission strong
+
+At the end, record and show the real success rate (e.g. "4 out of 5 extracted correctly") in the README and in the video. This figure is evidence, not a cosmetic detail.
+
+---
+
+## 9\. 19-hour plan — with an emergency buffer
+
+| Phase | What it includes | Time | Owner | Emergency cutover if running behind |
 | :---- | :---- | :---- | :---- | :---- |
-| **0 — Setup** | Instalar Python \+ tetherto-qvac-sdk en las 4 laptops, descargar modelo 4B, "hello world" por terminal, confirmar que corre en al menos 2 laptops (backup demo), crear repo | 1h | Juanpredev (repo) \+ todos (instalación en sus laptops) | No se puede saltar, es bloqueante |
-| **1 — OCR** | Conseguir los 5 recibos de prueba (incluido el de mala luz), probar OCR de QVAC, documentar el output crudo | 1.5h | Juanpredev, con Danny ayudando a conseguir los recibos de prueba | Si el OCR falla mucho, bajar a 3 recibos |
-| **2 — Estructurar datos** | Prompt para JSON `{proveedor, fecha, monto, categoria, items}`, probar con los 5 recibos, manejar JSON mal formado (reintento simple, si falla → "No pude leer con confianza") | 2.5h | Juanpredev | Si el JSON sale sucio, hardcodear el parseo de emergencia para 1-2 casos |
-| **3 — Motor de reglas** | `reglas_negocio.json` (source of truth), función de comparación, prompt de explicación en lenguaje natural | 2h | Juanpredev | Es código simple, no debería atrasarse |
-| **4 — Interfaz web** | Flask/FastAPI con un endpoint de upload, formulario HTML, tarjetas de resultado | 2.5h | Andres Nuñez (con Claude) | Estilos mínimos, usar un CDN de CSS (ej. Bootstrap), nada custom |
-| **5 — Integración** | Conectar todo el flujo, probar los 5 recibos de punta a punta, confirmar que aparece cada uno de los 4 estados, registrar tasa de éxito | 2h | Juanpredev \+ Andres, con Danny coordinando/ayudando a destrabar | — |
-| **6 — Submission** | README completo, permalinks al código donde se usa QVAC, video demo, modelo/cuantización/hardware usado, aclarar que corre local, probar clone limpio | 2h | Jose Araya (pitch, README, video en CapCut) — puede arrancar el borrador en paralelo desde antes | No negociable — sin video no hay entrega |
-| **Colchón** | Para lo que sale mal siempre (librerías, laptop que no compila, etc.) | \~5.5h | Todos, según dónde se trabe | — |
+| **0 — Setup** | Install Python \+ tetherto-qvac-sdk on all 4 laptops, download the 4B model, "hello world" from the terminal, confirm it runs on at least 2 laptops (backup demo), create the repo | 1h | Juanpredev (repo) \+ everyone (install on their own laptops) | Can't be skipped, it's blocking |
+| **1 — OCR** | Get the 5 test receipts (including the low-light one), test QVAC's OCR, document the raw output | 1.5h | Juanpredev, with Danny helping source the test receipts | If OCR fails a lot, drop to 3 receipts |
+| **2 — Structure data** | Prompt for JSON `{vendor, date, amount, category, items}`, test with all 5 receipts, handle malformed JSON (simple retry, if it still fails → "Could not read with confidence") | 2.5h | Juanpredev | If the JSON comes out dirty, hardcode an emergency parse for 1-2 cases |
+| **3 — Rules engine** | `business_rules.json` (source of truth), comparison function, natural-language explanation prompt | 2h | Juanpredev | It's simple code, shouldn't run behind |
+| **4 — Web interface** | Flask/FastAPI with one upload endpoint, HTML form, result cards | 2.5h | Andres Nuñez (with Claude) | Minimal styling, use a CSS CDN (e.g. Bootstrap), nothing custom |
+| **5 — Integration** | Wire up the whole flow, test all 5 receipts end to end, confirm each of the 4 states shows up, record the success rate | 2h | Juanpredev \+ Andres, with Danny coordinating/helping unblock | — |
+| **6 — Submission** | Full README, permalinks to the code where QVAC is used, demo video, model/quantization/hardware used, clarify that it runs locally, test a clean clone | 2h | Jose Araya (pitch, README, video in CapCut) — can start the draft in parallel ahead of time | Non-negotiable — no video, no submission |
+| **Buffer** | For whatever always goes wrong (libraries, a laptop that won't build, etc.) | \~5.5h | Everyone, wherever it gets stuck | — |
 
-### Orden sugerido en paralelo
+### Suggested parallel order
 
-1. Juanpredev hace Fase 0 (setup \+ repo) mientras Danny y el resto preparan los 5 recibos de prueba  
-2. En paralelo: Fase 1 (OCR, Juanpredev) \+ Fase 3 (reglas, también Juanpredev pero no depende del modelo — se puede adelantar el JSON de reglas mientras corre el OCR)  
-3. Fase 2 depende de que Fase 1 esté lista  
-4. Fase 4 (Andres, interfaz) se puede empezar en paralelo con Fase 2 — solo necesita el formulario, no la lógica real todavía  
-5. Fase 5 junta todo — necesita 2, 3 y 4 listas  
-6. Fase 6 (Jose) al final para el video/README definitivo, pero el borrador de pitch y estructura del README puede arrancar desde temprano, en paralelo con las demás fases
+1. Juanpredev does Phase 0 (setup \+ repo) while Danny and the rest prepare the 5 test receipts
+2. In parallel: Phase 1 (OCR, Juanpredev) \+ Phase 3 (rules, also Juanpredev but doesn't depend on the model — the rules JSON can be worked on ahead of time while OCR runs)
+3. Phase 2 depends on Phase 1 being ready
+4. Phase 4 (Andres, interface) can start in parallel with Phase 2 — it only needs the form, not the real logic yet
+5. Phase 5 brings it all together — needs 2, 3, and 4 ready
+6. Phase 6 (Jose) at the end for the final video/README, but the pitch draft and README structure can start early, in parallel with the other phases
 
-### Corte de emergencia si a la hora 10 no hay flujo end-to-end funcionando
+### Emergency cutover if there's no working end-to-end flow by hour 10
 
-El POC mínimo absoluto que hay que poder mostrar sí o sí:
+The absolute minimum POC that must be demoable no matter what:
 
-1. Subir una foto de recibo  
-2. El agente devuelve el JSON estructurado (aunque sea afinado sobre un solo ejemplo, no cinco)  
-3. Comparación contra el JSON de reglas → una decisión con explicación
+1. Upload a photo of a receipt
+2. The agent returns structured JSON (even if tuned on a single example, not five)
+3. Comparison against the rules JSON → a decision with an explanation
 
-Eso solo, bien mostrado, con el código de QVAC linkeado en el README, ya cumple el caso "flagship" del track. Todo lo demás (5 recibos, tasa de éxito, caso de mala luz, duplicados) suma puntos pero no es lo mínimo defendible.
+That alone, shown well, with the QVAC code linked in the README, already satisfies the track's "flagship" case. Everything else (5 receipts, success rate, low-light case, duplicates) adds points but isn't the minimum defensible bar.
 
 ---
 
-## 10\. Mejoras opcionales (solo si sobra tiempo real, nunca a costa de la Fase 6\)
+## 10\. Optional stretch goals (only if there's real time left over, never at the expense of Phase 6)
 
-**Prioridad \#1 si sobra aunque sea 1 hora — Detección de duplicados:** mismo proveedor \+ monto \+ fecha ya cargado antes → marcar como posible duplicado. Es la mejora más barata sobre el motor de reglas que ya existe (una comparación más, no un flujo nuevo), y es la que más cobertura extra desbloquea: el brief menciona "duplicate-charge detection" explícitamente dentro de Payment and transaction analysis, uno de los 5 sub-casos del track que hoy no cubrimos. Con esto pasamos de cubrir 3 de 5 sub-casos a cubrir 4 de 5\.
+**Priority \#1 if even 1 hour is left over — Duplicate detection:** same vendor \+ amount \+ date already logged before → flag as a possible duplicate. It's the cheapest improvement on top of the rules engine that already exists (one more comparison, not a new flow), and it unlocks the most extra coverage: the brief explicitly mentions "duplicate-charge detection" within Payment and transaction analysis, one of the track's 5 sub-cases we don't currently cover. With this we'd go from covering 3 of 5 sub-cases to 4 of 5.
 
-Nada más. Con 19 horas, no hay margen para post-trigger credit risk workflow, WDK, Hacienda, RAG, ni multi-modelo. Si alguien propone sumar algo que no esté en esta lista, la respuesta por defecto es no.
+Nothing else. With 19 hours, there's no room for post-trigger credit risk workflow, WDK, Hacienda, RAG, or multi-model setups. If someone proposes adding something not on this list, the default answer is no.
 
-### Cobertura de los 5 sub-casos oficiales del track (para el README)
+### Coverage of the track's 5 official sub-cases (for the README)
 
-| Sub-caso del brief | Cobertura |
+| Brief sub-case | Coverage |
 | :---- | :---- |
-| Invoice reconciliation (flagship) | ✅ Core del proyecto |
-| Post-trigger credit risk workflow | ❌ Fuera de scope, flujo distinto |
-| Payment and transaction analysis | ⚠️ Solo si se suma detección de duplicados |
-| NLP-to-finance, generally | ✅ El motor de reglas es literalmente "expense receipts into a ledger", ejemplo textual del brief — citarlo así en el README |
-| Multimodal document understanding | ✅ Cubierto (foto con mala luz es requisito del set de prueba); la parte de nota manuscrita queda fuera de scope a propósito |
+| Invoice reconciliation (flagship) | ✅ Core of the project |
+| Post-trigger credit risk workflow | ❌ Out of scope, different flow |
+| Payment and transaction analysis | ⚠️ Only if duplicate detection gets added |
+| NLP-to-finance, generally | ✅ The rules engine is literally "expense receipts into a ledger," the brief's own textual example — cite it that way in the README |
+| Multimodal document understanding | ✅ Covered (a low-light photo is a test-set requirement); the handwritten-note part is deliberately out of scope |
 
-No hace falta cubrir los 5 — el brief dice explícitamente que con el caso \#1 bien hecho ya se es competitivo. Cubrir 3-4 de 5 con evidencia real es mejor que forzar los 5 a medias.
-
----
-
-## 11\. Requisitos de entrega (submission) — checklist final
-
-**Responsable principal:** Jose Araya, con Danny apoyando en lo que se necesite y Juanpredev confirmando los detalles técnicos (permalinks, modelo, latencia).
-
-- [ ] Repo público en GitHub con README  
-- [ ] README explica qué se construyó, qué capabilities de QVAC se usaron, y por qué las reglas son determinísticas (no decisión del LLM) — mencionar explícitamente que el proyecto cubre "expense receipts into a ledger", el ejemplo textual de NLP-to-finance del brief del track  
-- [ ] Links directos (permalinks) a las líneas exactas de código donde se llama a QVAC  
-- [ ] Video demo grabado mostrando el flujo corriendo localmente, incluyendo un caso de baja confianza (edición en CapCut)  
-- [ ] README aclara explícitamente que la inferencia corre local (no en Vercel ni ningún hosting)  
-- [ ] Detalles del modelo usado, cuantización, hardware donde corrió, y latencia aproximada por request (medir tiempo real de una corrida, no estimarlo)  
-- [ ] Instrucciones de setup que funcionen desde un clone limpio (probado por alguien que no escribió ese código)
+No need to cover all 5 — the brief explicitly says nailing case \#1 alone already makes you competitive. Covering 3-4 of 5 with real evidence beats forcing all 5 halfway.
 
 ---
 
-## 12\. Recursos oficiales del SDK (consultar antes de inventar nada)
+## 11\. Submission requirements — final checklist
 
-- Documentación general: [https://docs.qvac.tether.io/](https://docs.qvac.tether.io/)  
-- Conceptos base: [https://docs.qvac.tether.io/introduction/](https://docs.qvac.tether.io/introduction/)  
-- Requisitos de sistema y compatibilidad: [https://docs.qvac.tether.io/system-requirements/](https://docs.qvac.tether.io/system-requirements/)  
-- Quickstart Python: [https://docs.qvac.tether.io/python-sdk/](https://docs.qvac.tether.io/python-sdk/)  
-- Referencia de API: [https://docs.qvac.tether.io/reference/api/](https://docs.qvac.tether.io/reference/api/)  
-- Troubleshooting: [https://docs.qvac.tether.io/troubleshooting/](https://docs.qvac.tether.io/troubleshooting/)  
-- OCR: [https://docs.qvac.tether.io/ai-capabilities/ocr/](https://docs.qvac.tether.io/ai-capabilities/ocr/)  
-- Text generation: [https://docs.qvac.tether.io/ai-capabilities/text-generation/](https://docs.qvac.tether.io/ai-capabilities/text-generation/)  
-- Multimodal: [https://docs.qvac.tether.io/ai-capabilities/multimodal/](https://docs.qvac.tether.io/ai-capabilities/multimodal/)  
-- Servidor HTTP compatible con OpenAI (plan B): [https://docs.qvac.tether.io/cli/http-server/](https://docs.qvac.tether.io/cli/http-server/)  
-- Modelos en Hugging Face: [https://huggingface.co/qvac](https://huggingface.co/qvac)
+**Primary owner:** Jose Araya, with Danny supporting wherever needed and Juanpredev confirming technical details (permalinks, model, latency).
 
-**Presupuesto de RAM** (del brief oficial): un modelo 4B en cuantización Q4 necesita \~4GB de RAM — es el techo práctico en una laptop normal. El modelo se descarga una sola vez en el primer uso (\~2.5GB para un 4B). Confirmar esto en la Fase 0 antes de comprometerse a un modelo más grande.  
+- [ ] Public GitHub repo with a README
+- [ ] README explains what was built, which QVAC capabilities were used, and why the rules are deterministic (not an LLM decision) — explicitly mention that the project covers "expense receipts into a ledger," the track brief's own textual NLP-to-finance example
+- [ ] Direct links (permalinks) to the exact lines of code where QVAC is called
+- [ ] Recorded demo video showing the flow running locally, including a low-confidence case (edited in CapCut)
+- [ ] README explicitly clarifies that inference runs locally (not on Vercel or any hosting)
+- [ ] Details on the model used, quantization, hardware it ran on, and approximate latency per request (measure a real run's actual time, don't estimate it)
+- [ ] Setup instructions that work from a clean clone (tested by someone who didn't write that code)
+
+---
+
+## 12\. Official SDK resources (check before making anything up)
+
+- General documentation: [https://docs.qvac.tether.io/](https://docs.qvac.tether.io/)
+- Core concepts: [https://docs.qvac.tether.io/introduction/](https://docs.qvac.tether.io/introduction/)
+- System requirements and compatibility: [https://docs.qvac.tether.io/system-requirements/](https://docs.qvac.tether.io/system-requirements/)
+- Python quickstart: [https://docs.qvac.tether.io/python-sdk/](https://docs.qvac.tether.io/python-sdk/)
+- API reference: [https://docs.qvac.tether.io/reference/api/](https://docs.qvac.tether.io/reference/api/)
+- Troubleshooting: [https://docs.qvac.tether.io/troubleshooting/](https://docs.qvac.tether.io/troubleshooting/)
+- OCR: [https://docs.qvac.tether.io/ai-capabilities/ocr/](https://docs.qvac.tether.io/ai-capabilities/ocr/)
+- Text generation: [https://docs.qvac.tether.io/ai-capabilities/text-generation/](https://docs.qvac.tether.io/ai-capabilities/text-generation/)
+- Multimodal: [https://docs.qvac.tether.io/ai-capabilities/multimodal/](https://docs.qvac.tether.io/ai-capabilities/multimodal/)
+- OpenAI-compatible HTTP server (plan B): [https://docs.qvac.tether.io/cli/http-server/](https://docs.qvac.tether.io/cli/http-server/)
+- Models on Hugging Face: [https://huggingface.co/qvac](https://huggingface.co/qvac)
+
+**RAM budget** (from the official brief): a 4B model at Q4 quantization needs \~4GB of RAM — that's the practical ceiling on a normal laptop. The model downloads once, on first use (\~2.5GB for a 4B). Confirm this in Phase 0 before committing to a larger model.
