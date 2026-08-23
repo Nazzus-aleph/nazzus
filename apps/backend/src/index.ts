@@ -4,7 +4,7 @@ import { receiptsRouter } from "./routes/receipts.js";
 import { pedidosRouter } from "./routes/pedidos.js";
 import { chatRouter } from "./routes/chat.js";
 import { warmUpModels } from "./services/receiptPipeline.js";
-import { syncWooCommerceToRag } from "./lib/chatbot.js";
+import { syncWooCommerceToRag, syncReceiptsToRag } from "./lib/chatbot.js";
 
 const app = express();
 const port = process.env.PORT ?? 4000;
@@ -35,17 +35,33 @@ app.listen(port, () => {
       );
     });
 
-  // Chatbot (not part of the ReciboIA track submission — see chatbot.ts)
-  // syncs WooCommerce data into RAG independently of the receipts models.
+  // Chatbot (not part of the ReciboIA track submission — see chatbot.ts).
+  // Two independent syncs: receipts need zero external config and are the
+  // primary use case; WooCommerce is additive when credentials exist. One
+  // failing (typically WooCommerce, no .env.local) never blocks the other —
+  // the chat stays useful for receipt questions either way.
+  console.log("▸ Syncing recibos into RAG (chatbot)...");
+  syncReceiptsToRag()
+    .then(({ receiptsIngested }) =>
+      console.log(`▸ RAG listo: ${receiptsIngested} recibos indexados.`),
+    )
+    .catch((error) => {
+      console.error("✖ Sync de recibos a RAG falló:", error);
+      console.error("  /api/chat reintentará en la primera consulta.");
+    });
+
   console.log("▸ Syncing WooCommerce data into RAG (chatbot)...");
   syncWooCommerceToRag()
     .then(({ productsIngested, ordersIngested }) =>
       console.log(
-        `▸ RAG ready: ${productsIngested} productos, ${ordersIngested} pedidos.`,
+        `▸ RAG listo: ${productsIngested} productos, ${ordersIngested} pedidos de WooCommerce.`,
       ),
     )
     .catch((error) => {
-      console.error("✖ RAG sync failed:", error);
-      console.error("  /api/chat will retry loading on first request.");
+      console.error(
+        "✖ Sync de WooCommerce a RAG falló (el chat de recibos sigue funcionando igual):",
+        error,
+      );
+      console.error("  /api/chat/sync reintentará WooCommerce manualmente.");
     });
 });

@@ -14,6 +14,7 @@ import { draftExplanation } from "../lib/qvac.js";
 interface ReglasNegocio {
   proveedores_autorizados: string[];
   limites_por_categoria: Record<string, number>;
+  tipo_cambio_usd_crc: number;
 }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -24,6 +25,10 @@ const reglas: ReglasNegocio = JSON.parse(
 const PROVEEDORES_AUTORIZADOS = new Set(reglas.proveedores_autorizados);
 const LIMITES_POR_CATEGORIA: Record<string, number> =
   reglas.limites_por_categoria;
+// limites_por_categoria is CRC-denominated — USD amounts get converted
+// through this before ever being compared against a limit. Manually
+// maintained (see reglas_negocio.json's _comment_tipo_cambio), no live fetch.
+const TIPO_CAMBIO_USD_CRC = reglas.tipo_cambio_usd_crc;
 
 interface RuleOutcome {
   status: DecisionStatus;
@@ -51,7 +56,16 @@ function decide(
   }
 
   const { proveedor, monto, categoria } = extracted;
+  // moneda is only null when monto is too (see structureReceipt) — the
+  // !extractionConfident / monto === null guard above already excludes
+  // that case, so this is always "CRC" or "USD" here.
+  const moneda = extracted.moneda ?? "CRC";
   const limite = LIMITES_POR_CATEGORIA[categoria];
+  const montoEnCRC = moneda === "USD" ? monto * TIPO_CAMBIO_USD_CRC : monto;
+  const montoTexto =
+    moneda === "USD"
+      ? `${formatMonto(monto, moneda)} (≈${formatMonto(montoEnCRC, "CRC")} al tipo de cambio de ₡${TIPO_CAMBIO_USD_CRC}/USD)`
+      : formatMonto(monto, moneda);
 
   if (!PROVEEDORES_AUTORIZADOS.has(proveedor)) {
     return {
@@ -67,23 +81,23 @@ function decide(
     };
   }
 
-  if (monto > limite * 2) {
+  if (montoEnCRC > limite * 2) {
     return {
       status: "rechazado",
-      reason: `El gasto de ${formatMonto(monto)} en ${categoria} supera el doble del límite (${formatMonto(limite)}) para esta categoría.`,
+      reason: `El gasto de ${montoTexto} en ${categoria} supera el doble del límite (${formatMonto(limite, "CRC")}) para esta categoría.`,
     };
   }
 
-  if (monto > limite) {
+  if (montoEnCRC > limite) {
     return {
       status: "revisar",
-      reason: `El gasto de ${formatMonto(monto)} en ${categoria} supera el límite de ${formatMonto(limite)} para esta categoría, se recomienda revisión.`,
+      reason: `El gasto de ${montoTexto} en ${categoria} supera el límite de ${formatMonto(limite, "CRC")} para esta categoría, se recomienda revisión.`,
     };
   }
 
   return {
     status: "aprobado",
-    reason: `"${proveedor}" es un proveedor autorizado y el monto de ${formatMonto(monto)} está dentro del límite de ${categoria} (${formatMonto(limite)}).`,
+    reason: `"${proveedor}" es un proveedor autorizado y el monto de ${montoTexto} está dentro del límite de ${categoria} (${formatMonto(limite, "CRC")}).`,
   };
 }
 
@@ -116,6 +130,9 @@ export async function evaluateReceiptWithExplanation(
   return { status, explanation };
 }
 
-function formatMonto(monto: number): string {
+function formatMonto(monto: number, moneda: "CRC" | "USD"): string {
+  if (moneda === "USD") {
+    return `US$${monto.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
   return `₡${monto.toLocaleString("es-CR")}`;
 }

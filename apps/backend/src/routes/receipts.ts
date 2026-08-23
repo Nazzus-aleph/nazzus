@@ -70,7 +70,14 @@ receiptsRouter.post("/upload", upload.single("file"), async (req, res) => {
     console.error("Receipt pipeline failed:", error);
     const receipt = addReceiptWithDecision(
       req.file.originalname,
-      { proveedor: null, fecha: null, monto: null, categoria: null, items: [] },
+      {
+        proveedor: null,
+        fecha: null,
+        monto: null,
+        moneda: null,
+        categoria: null,
+        items: [],
+      },
       false,
       {
         status: "no_pude_leer",

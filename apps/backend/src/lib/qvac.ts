@@ -28,28 +28,60 @@ const EXTRACTION_SCHEMA = {
     proveedor: { type: ["string", "null"] },
     fecha: { type: ["string", "null"] },
     monto: { type: ["number", "null"] },
+    moneda: { type: ["string", "null"] },
     categoria: { type: ["string", "null"] },
     items: { type: "array", items: { type: "string" } },
   },
-  required: ["proveedor", "fecha", "monto", "categoria", "items"],
+  required: ["proveedor", "fecha", "monto", "moneda", "categoria", "items"],
 };
 
-const SYSTEM_PROMPT = `Sos un extractor de datos de comprobantes de gasto para un ecommerce.
+const SYSTEM_PROMPT = `Sos un extractor de datos de comprobantes de gasto para un ecommerce costarricense.
 Te doy el texto crudo (salida de OCR, puede tener errores) de un recibo o factura.
 Devolvé SOLO el JSON con esta forma exacta:
-{"proveedor": string|null, "fecha": string|null (formato YYYY-MM-DD), "monto": number|null, "categoria": string|null, "items": string[]}
+{"proveedor": string|null, "fecha": string|null (formato YYYY-MM-DD), "monto": number|null, "moneda": "CRC"|"USD"|null, "categoria": string|null, "items": string[]}
 
 Categorias validas para "categoria": mercaderia, envio_logistica, publicidad, comision_marketplace.
 
-Si el texto no alcanza para determinar un campo con confianza razonable, usa null en ESE campo.
+Para "moneda": "USD" si el texto tiene "$", "USD", "dolares" o similar; "CRC" si tiene "₡", "CRC", "colones"; si el recibo no indica moneda explicitamente, asumi "CRC" (moneda local del negocio) en vez de null.
+"monto" es siempre el numero puro en la moneda que identificaste, sin simbolos ni separadores de miles.
+
+Si el texto no alcanza para determinar proveedor, fecha, monto o categoria con confianza razonable, usa null en ESE campo.
 NUNCA inventes un proveedor, fecha o monto que no este claramente presente en el texto — es preferible null a un dato adivinado.`;
 
 let cachedModelId: string | null = null;
+// Caches the in-flight load, not just the resolved id — two concurrent
+// callers (e.g. warmUpModels' Promise.all, or a chat query racing an
+// upload) would otherwise both see cachedModelId as null and both call
+// loadModel() for the same model, and QVAC rejects the second one with
+// MODEL_LOAD_FAILED ("already registered"). Found by actually running two
+// RAG syncs concurrently at startup, not assumed.
+let loadingModel: Promise<string> | null = null;
 
 export async function loadExtractionModel(): Promise<string> {
   if (cachedModelId) return cachedModelId;
-  cachedModelId = await loadModel({ modelSrc: QWEN3_4B_INST_Q4_K_M });
-  return cachedModelId;
+  if (!loadingModel) {
+    loadingModel = loadModel({
+      modelSrc: QWEN3_4B_INST_Q4_K_M,
+      // QVAC's own default ctx_size is 1024 (LLM_CONFIG_DEFAULTS in the
+      // SDK) — that's prompt + generationParams.predict combined, not just
+      // the prompt. answerChatQuery's predict:1024 alone already meets that
+      // ceiling before counting any prompt tokens, so a real RAG context
+      // (even a modest one — found this by hitting CONTEXT_OVERFLOW on a
+      // ~300-char/300-token prompt, not a huge one) reliably overflows it.
+      // QWEN3-4B natively supports far more than this; 8192 gives headroom
+      // for chat's retrieved context + thinking + answer without being
+      // wasteful for a local CPU demo.
+      modelConfig: { ctx_size: 8192 },
+    })
+      .then((id) => {
+        cachedModelId = id;
+        return id;
+      })
+      .finally(() => {
+        loadingModel = null;
+      });
+  }
+  return loadingModel;
 }
 
 export async function unloadExtractionModel(): Promise<void> {
@@ -59,21 +91,31 @@ export async function unloadExtractionModel(): Promise<void> {
 }
 
 let cachedOcrModelId: string | null = null;
+let loadingOcrModel: Promise<string> | null = null;
 
 export async function loadOcrModel(): Promise<string> {
   if (cachedOcrModelId) return cachedOcrModelId;
-  cachedOcrModelId = await loadModel({
-    modelSrc: OCR_LATIN,
-    modelConfig: {
-      langList: ["en"],
-      magRatio: 1.5,
-      defaultRotationAngles: [90, 180, 270],
-      contrastRetry: true,
-      lowConfidenceThreshold: 0.5,
-      recognizerBatchSize: 1,
-    },
-  });
-  return cachedOcrModelId;
+  if (!loadingOcrModel) {
+    loadingOcrModel = loadModel({
+      modelSrc: OCR_LATIN,
+      modelConfig: {
+        langList: ["en"],
+        magRatio: 1.5,
+        defaultRotationAngles: [90, 180, 270],
+        contrastRetry: true,
+        lowConfidenceThreshold: 0.5,
+        recognizerBatchSize: 1,
+      },
+    })
+      .then((id) => {
+        cachedOcrModelId = id;
+        return id;
+      })
+      .finally(() => {
+        loadingOcrModel = null;
+      });
+  }
+  return loadingOcrModel;
 }
 
 export async function unloadOcrModel(): Promise<void> {
@@ -175,6 +217,7 @@ export async function structureReceipt(
         proveedor: null,
         fecha: null,
         monto: null,
+        moneda: null,
         categoria: null,
         items: [],
       },
@@ -183,10 +226,15 @@ export async function structureReceipt(
     };
   }
 
+  const monto = typeof parsed.monto === "number" ? parsed.monto : null;
   const extracted: ExtractedData = {
     proveedor: typeof parsed.proveedor === "string" ? parsed.proveedor : null,
     fecha: typeof parsed.fecha === "string" ? parsed.fecha : null,
-    monto: typeof parsed.monto === "number" ? parsed.monto : null,
+    monto,
+    // Model was told to default to "CRC" over null, but never trust that
+    // blindly — anything that isn't literally "USD" resolves to "CRC" here
+    // too, and there's no currency to speak of once monto itself is null.
+    moneda: monto === null ? null : parsed.moneda === "USD" ? "USD" : "CRC",
     categoria: typeof parsed.categoria === "string" ? parsed.categoria : null,
     items: Array.isArray(parsed.items)
       ? parsed.items.filter((i): i is string => typeof i === "string")
