@@ -61,3 +61,36 @@ export async function getPedidosWooCommerce(): Promise<WooOrder[]> {
   });
   return response.data as WooOrder[];
 }
+
+export interface WooProduct {
+  id: number;
+  name: string;
+  price: string;
+  stock_status: string;
+  short_description: string;
+  categories: Array<{ name: string }>;
+}
+
+/**
+ * Fetch products — used to seed the chatbot's RAG workspace (chatbot.ts).
+ * Not part of the ReciboIA track submission; see .agents/context/project.md.
+ * Paginates (WooCommerce caps per_page at 100) up to `maxProducts`.
+ */
+export async function getProductosWooCommerce(
+  maxProducts = 200,
+): Promise<WooProduct[]> {
+  const wcApi = getClient();
+  const perPage = 100;
+  const all: WooProduct[] = [];
+  for (let page = 1; all.length < maxProducts; page++) {
+    const response = await wcApi.get("products", {
+      per_page: perPage,
+      page,
+      status: "publish",
+    });
+    const batch = response.data as WooProduct[];
+    all.push(...batch);
+    if (batch.length < perPage) break; // last page
+  }
+  return all.slice(0, maxProducts);
+}
