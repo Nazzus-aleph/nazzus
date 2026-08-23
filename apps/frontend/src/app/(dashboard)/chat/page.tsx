@@ -112,7 +112,7 @@ export default function ChatPage() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Escribí tu pregunta…"
             disabled={sending}
-            className="flex-1 rounded-md border border-gray-200 px-4 py-2 text-sm focus:border-gray-400 focus:outline-none"
+            className="flex-1 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-400 focus:outline-none"
           />
           <button
             type="submit"
