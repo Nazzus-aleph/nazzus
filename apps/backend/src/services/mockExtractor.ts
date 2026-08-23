@@ -26,6 +26,7 @@ const LOW_CONFIDENCE: MockExtraction = {
     proveedor: null,
     fecha: null,
     monto: null,
+    moneda: null,
     categoria: null,
     items: [],
   },
@@ -41,6 +42,7 @@ const SCENARIOS: MockExtraction[] = [
       proveedor: "Proveedor Mayorista XYZ",
       fecha: new Date().toISOString().slice(0, 10),
       monto: 280000,
+      moneda: "CRC",
       categoria: "mercaderia",
       items: ["Mercadería surtida"],
     },
@@ -52,17 +54,20 @@ const SCENARIOS: MockExtraction[] = [
       proveedor: "Proveedor Desconocido S.A.",
       fecha: new Date().toISOString().slice(0, 10),
       monto: 40000,
+      moneda: "CRC",
       categoria: "envio_logistica",
       items: ["Envío express"],
     },
     extractionConfident: true,
   },
   {
-    // revisar — monto supera el límite de su categoría
+    // revisar — monto en USD que, convertido, supera el límite de su
+    // categoría (demo del camino de conversión de moneda, no solo CRC)
     extracted: {
       proveedor: "Meta Ads",
       fecha: new Date().toISOString().slice(0, 10),
-      monto: 130000,
+      monto: 250,
+      moneda: "USD",
       categoria: "publicidad",
       items: ["Campaña de alcance"],
     },
@@ -74,6 +79,7 @@ const SCENARIOS: MockExtraction[] = [
       proveedor: "Mercado Libre - Comisiones",
       fecha: new Date().toISOString().slice(0, 10),
       monto: 200000,
+      moneda: "CRC",
       categoria: "comision_marketplace",
       items: ["Comisión ventas del mes"],
     },

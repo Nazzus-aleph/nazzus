@@ -28,20 +28,24 @@ const EXTRACTION_SCHEMA = {
     proveedor: { type: ["string", "null"] },
     fecha: { type: ["string", "null"] },
     monto: { type: ["number", "null"] },
+    moneda: { type: ["string", "null"] },
     categoria: { type: ["string", "null"] },
     items: { type: "array", items: { type: "string" } },
   },
-  required: ["proveedor", "fecha", "monto", "categoria", "items"],
+  required: ["proveedor", "fecha", "monto", "moneda", "categoria", "items"],
 };
 
-const SYSTEM_PROMPT = `Sos un extractor de datos de comprobantes de gasto para un ecommerce.
+const SYSTEM_PROMPT = `Sos un extractor de datos de comprobantes de gasto para un ecommerce costarricense.
 Te doy el texto crudo (salida de OCR, puede tener errores) de un recibo o factura.
 Devolvé SOLO el JSON con esta forma exacta:
-{"proveedor": string|null, "fecha": string|null (formato YYYY-MM-DD), "monto": number|null, "categoria": string|null, "items": string[]}
+{"proveedor": string|null, "fecha": string|null (formato YYYY-MM-DD), "monto": number|null, "moneda": "CRC"|"USD"|null, "categoria": string|null, "items": string[]}
 
 Categorias validas para "categoria": mercaderia, envio_logistica, publicidad, comision_marketplace.
 
-Si el texto no alcanza para determinar un campo con confianza razonable, usa null en ESE campo.
+Para "moneda": "USD" si el texto tiene "$", "USD", "dolares" o similar; "CRC" si tiene "₡", "CRC", "colones"; si el recibo no indica moneda explicitamente, asumi "CRC" (moneda local del negocio) en vez de null.
+"monto" es siempre el numero puro en la moneda que identificaste, sin simbolos ni separadores de miles.
+
+Si el texto no alcanza para determinar proveedor, fecha, monto o categoria con confianza razonable, usa null en ESE campo.
 NUNCA inventes un proveedor, fecha o monto que no este claramente presente en el texto — es preferible null a un dato adivinado.`;
 
 let cachedModelId: string | null = null;
@@ -175,6 +179,7 @@ export async function structureReceipt(
         proveedor: null,
         fecha: null,
         monto: null,
+        moneda: null,
         categoria: null,
         items: [],
       },
@@ -183,10 +188,15 @@ export async function structureReceipt(
     };
   }
 
+  const monto = typeof parsed.monto === "number" ? parsed.monto : null;
   const extracted: ExtractedData = {
     proveedor: typeof parsed.proveedor === "string" ? parsed.proveedor : null,
     fecha: typeof parsed.fecha === "string" ? parsed.fecha : null,
-    monto: typeof parsed.monto === "number" ? parsed.monto : null,
+    monto,
+    // Model was told to default to "CRC" over null, but never trust that
+    // blindly — anything that isn't literally "USD" resolves to "CRC" here
+    // too, and there's no currency to speak of once monto itself is null.
+    moneda: monto === null ? null : parsed.moneda === "USD" ? "USD" : "CRC",
     categoria: typeof parsed.categoria === "string" ? parsed.categoria : null,
     items: Array.isArray(parsed.items)
       ? parsed.items.filter((i): i is string => typeof i === "string")

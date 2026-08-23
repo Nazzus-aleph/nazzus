@@ -35,6 +35,7 @@ const receipts: ReceiptWithDecision[] = [
       proveedor: "Proveedor Mayorista XYZ",
       fecha: "2026-08-10",
       monto: 320000,
+      moneda: "CRC",
       categoria: "mercaderia",
       items: ["Camisetas x200", "Envío interno"],
     },
@@ -47,6 +48,7 @@ const receipts: ReceiptWithDecision[] = [
       proveedor: "Correo Nacional",
       fecha: "2026-08-11",
       monto: 68000,
+      moneda: "CRC",
       categoria: "envio_logistica",
       items: ["Envío nacional x30 paquetes"],
     },
@@ -56,9 +58,14 @@ const receipts: ReceiptWithDecision[] = [
   makeReceipt(
     "meta-ads-agosto.png",
     {
+      // USD on purpose — Meta Ads bills in dollars in real life, and this is
+      // the one mock entry that demos moneda !== "CRC" on the dashboard.
+      // 125 USD ~= 65,000 CRC at the configured tipo_cambio_usd_crc, so it
+      // still lands "aprobado" like the original CRC-only version did.
       proveedor: "Meta Ads",
       fecha: "2026-08-12",
-      monto: 65000,
+      monto: 125,
+      moneda: "USD",
       categoria: "publicidad",
       items: ["Campaña conversiones agosto"],
     },
@@ -71,6 +78,7 @@ const receipts: ReceiptWithDecision[] = [
       proveedor: "Mercado Libre - Comisiones",
       fecha: "2026-08-05",
       monto: 45000,
+      moneda: "CRC",
       categoria: "comision_marketplace",
       items: ["Comisión ventas julio"],
     },
@@ -83,6 +91,7 @@ const receipts: ReceiptWithDecision[] = [
       proveedor: null,
       fecha: null,
       monto: null,
+      moneda: null,
       categoria: null,
       items: [],
     },
@@ -97,6 +106,7 @@ const receipts: ReceiptWithDecision[] = [
       proveedor: "Google Ads",
       fecha: "2026-08-14",
       monto: 250000,
+      moneda: "CRC",
       categoria: "publicidad",
       items: ["Campaña de branding Q3"],
     },

@@ -1,4 +1,5 @@
 import { DecisionBadge } from "@/components/dashboard/DecisionBadge";
+import { formatMonto } from "@/lib/format";
 import type { ReceiptWithDecision } from "@/types/receipt";
 
 export function ReceiptResultCard({
@@ -33,9 +34,7 @@ export function ReceiptResultCard({
         <div>
           <dt className="text-gray-500">Monto</dt>
           <dd className="font-medium text-gray-900">
-            {extracted.monto !== null
-              ? `₡${extracted.monto.toLocaleString("es-CR")}`
-              : "—"}
+            {formatMonto(extracted.monto, extracted.moneda)}
           </dd>
         </div>
         <div>

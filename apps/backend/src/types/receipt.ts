@@ -4,10 +4,16 @@ export type DecisionStatus =
   | "rechazado"
   | "no_pude_leer";
 
+export type Moneda = "CRC" | "USD";
+
 export interface ExtractedData {
   proveedor: string | null;
   fecha: string | null;
   monto: number | null;
+  /** Null only when monto is also null (see structureReceipt) — otherwise
+   *  always resolved, defaulting to CRC when the receipt has no explicit
+   *  currency indicator (this business's home currency). */
+  moneda: Moneda | null;
   categoria: string | null;
   items: string[];
 }

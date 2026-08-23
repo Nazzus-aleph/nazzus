@@ -4,10 +4,13 @@ export type DecisionStatus =
   | "rechazado"
   | "no_pude_leer";
 
+export type Moneda = "CRC" | "USD";
+
 export interface ExtractedData {
   proveedor: string | null;
   fecha: string | null;
   monto: number | null;
+  moneda: Moneda | null;
   categoria: string | null;
   items: string[];
 }

@@ -3,6 +3,7 @@ import { getReceipts } from "@/lib/api";
 import { Topbar } from "@/components/dashboard/Topbar";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { DecisionBadge } from "@/components/dashboard/DecisionBadge";
+import { formatMonto } from "@/lib/format";
 import type { DecisionStatus } from "@/types/receipt";
 
 export default async function DashboardPage() {
@@ -56,9 +57,7 @@ export default async function DashboardPage() {
                     {r.extracted.proveedor ?? "—"}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
-                    {r.extracted.monto !== null
-                      ? `₡${r.extracted.monto.toLocaleString("es-CR")}`
-                      : "—"}
+                    {formatMonto(r.extracted.monto, r.extracted.moneda)}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
                     {r.extracted.categoria ?? "—"}

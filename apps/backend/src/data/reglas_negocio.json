@@ -11,5 +11,7 @@
     "envio_logistica": 50000,
     "publicidad": 100000,
     "comision_marketplace": 80000
-  }
+  },
+  "_comment_tipo_cambio": "Limites arriba estan en CRC. Un monto en USD se convierte a CRC con este tipo de cambio antes de compararlo contra el limite — actualizar manualmente cuando se desactualice, no hay fetch en vivo.",
+  "tipo_cambio_usd_crc": 520
 }
