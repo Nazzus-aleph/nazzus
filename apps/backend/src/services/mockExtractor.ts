@@ -1,10 +1,12 @@
 /**
  * Mock stand-in for QVAC OCR + Text Generation extraction (the equivalent of
- * the team's agente_mock.py) — lets the upload flow be built and demoed
- * end-to-end before Juanpredev's real QVAC integration lands. Swap
- * `mockExtract` for a real OCR + text-gen call later; the rules engine and
- * everything downstream is already decoupled from where `extracted` comes
- * from.
+ * the team's agente_mock.py). No longer wired into routes/receipts.ts as of
+ * Fase 5 — POST /api/receipts/upload calls the real pipeline
+ * (receiptPipeline.ts) instead. Kept in the repo on purpose as a documented
+ * fallback: if QVAC fails to load on a laptop during the actual demo (see
+ * CONTEXTO-PROYECTO.md § 9's "corte de emergencia" culture), swap
+ * `processReceiptUpload` back for `mockExtract` in the upload route rather
+ * than debugging live.
  *
  * Scenarios rotate on every call (module-level counter), so uploading
  * several receipts in a row cycles through all 4 decision states without

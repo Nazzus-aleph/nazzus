@@ -6,7 +6,11 @@
  */
 import { randomUUID } from "node:crypto";
 import { evaluateReceipt } from "./rulesEngine.js";
-import type { ExtractedData, ReceiptWithDecision } from "../types/receipt.js";
+import type {
+  Decision,
+  ExtractedData,
+  ReceiptWithDecision,
+} from "../types/receipt.js";
 
 function makeReceipt(
   fileName: string,
@@ -120,6 +124,30 @@ export function addReceipt(
     extractionConfident,
     new Date().toISOString(),
   );
+  receipts.unshift(receipt);
+  return receipt;
+}
+
+/**
+ * Like addReceipt, but for callers that already computed the Decision
+ * themselves — the real pipeline (receiptPipeline.ts), which uses
+ * evaluateReceiptWithExplanation (LLM-drafted explanation) instead of the
+ * template one makeReceipt/evaluateReceipt produce.
+ */
+export function addReceiptWithDecision(
+  fileName: string,
+  extracted: ExtractedData,
+  extractionConfident: boolean,
+  decision: Decision,
+): ReceiptWithDecision {
+  const receipt: ReceiptWithDecision = {
+    id: randomUUID(),
+    fileName,
+    uploadedAt: new Date().toISOString(),
+    extracted,
+    extractionConfident,
+    decision,
+  };
   receipts.unshift(receipt);
   return receipt;
 }

@@ -16,7 +16,9 @@ import {
   loadModel,
   unloadModel,
   completion,
+  ocr,
   QWEN3_4B_INST_Q4_K_M,
+  OCR_LATIN,
 } from "@qvac/sdk";
 import type { ExtractedData } from "../types/receipt.js";
 
@@ -54,6 +56,49 @@ export async function unloadExtractionModel(): Promise<void> {
   if (!cachedModelId) return;
   await unloadModel({ modelId: cachedModelId });
   cachedModelId = null;
+}
+
+let cachedOcrModelId: string | null = null;
+
+export async function loadOcrModel(): Promise<string> {
+  if (cachedOcrModelId) return cachedOcrModelId;
+  cachedOcrModelId = await loadModel({
+    modelSrc: OCR_LATIN,
+    modelConfig: {
+      langList: ["en"],
+      magRatio: 1.5,
+      defaultRotationAngles: [90, 180, 270],
+      contrastRetry: true,
+      lowConfidenceThreshold: 0.5,
+      recognizerBatchSize: 1,
+    },
+  });
+  return cachedOcrModelId;
+}
+
+export async function unloadOcrModel(): Promise<void> {
+  if (!cachedOcrModelId) return;
+  await unloadModel({ modelId: cachedOcrModelId });
+  cachedOcrModelId = null;
+}
+
+/**
+ * Runs QVAC OCR over an image (raw buffer or file path — see
+ * `OCRClientParams`) and joins the detected text blocks into one string,
+ * the same shape the Fase 1/2/3 test scripts fed to the extraction model.
+ */
+export async function runOcr(
+  image: Buffer | string,
+  modelId?: string,
+): Promise<string> {
+  const id = modelId ?? (await loadOcrModel());
+  const { blocks } = ocr({
+    modelId: id,
+    image,
+    options: { paragraph: false },
+  });
+  const result = await blocks;
+  return result.map((b) => b.text).join("\n");
 }
 
 export interface StructureResult {

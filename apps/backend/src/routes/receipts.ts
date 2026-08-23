@@ -2,10 +2,11 @@ import { Router } from "express";
 import multer from "multer";
 import {
   addReceipt,
+  addReceiptWithDecision,
   getReceipt,
   listReceipts,
 } from "../services/receiptsService.js";
-import { mockExtract } from "../services/mockExtractor.js";
+import { processReceiptUpload } from "../services/receiptPipeline.js";
 
 export const receiptsRouter = Router();
 
@@ -47,22 +48,36 @@ receiptsRouter.post("/", (req, res) => {
 });
 
 // POST /api/receipts/upload — accepts a real file upload (photo/PDF of a
-// receipt) from the web form. Extraction is mocked (mockExtractor.ts,
-// standing in for QVAC OCR + text generation) until Juanpredev's real
-// integration lands; the decision itself still goes through the same
-// deterministic rules engine as every other receipt.
-receiptsRouter.post("/upload", upload.single("file"), (req, res) => {
+// receipt) from the web form. Runs the real pipeline: QVAC OCR -> QVAC
+// Text Generation (structure) -> rules engine -> QVAC Text Generation
+// (explanation) — see receiptPipeline.ts. Models must be warmed up at
+// server startup (index.ts) or this is very slow on the first call.
+receiptsRouter.post("/upload", upload.single("file"), async (req, res) => {
   if (!req.file) {
     res.status(400).json({ error: "file is required" });
     return;
   }
-  const { extracted, extractionConfident } = mockExtract(
-    req.file.originalname,
-  );
-  const receipt = addReceipt(
-    req.file.originalname,
-    extracted,
-    extractionConfident,
-  );
-  res.status(201).json(receipt);
+  try {
+    const receipt = await processReceiptUpload(
+      req.file.buffer,
+      req.file.originalname,
+    );
+    res.status(201).json(receipt);
+  } catch (error) {
+    // Pipeline failure (model crash, OCR error, etc.) — never fake a
+    // result. Same "flags uncertainty" contract as a low-confidence OCR
+    // read: mark it unreadable rather than 500 the whole upload.
+    console.error("Receipt pipeline failed:", error);
+    const receipt = addReceiptWithDecision(
+      req.file.originalname,
+      { proveedor: null, fecha: null, monto: null, categoria: null, items: [] },
+      false,
+      {
+        status: "no_pude_leer",
+        explanation:
+          "Falló el procesamiento del recibo (error técnico) — se marca para revisión manual.",
+      },
+    );
+    res.status(201).json(receipt);
+  }
 });
