@@ -92,3 +92,34 @@ QVAC Text Generation, and wiring the rules engine to compare against real
 WooCommerce orders (today it only checks `reglas_negocio.json`). Receipts on
 the dashboard are still seeded mock data — the fixtures/OCR output above
 aren't wired into `/api/receipts` yet.
+
+## Status — Fase 2 (structuring) prototyped
+
+- `npm run qvac:extract-test` (apps/backend) runs OCR_LATIN over the 5 Fase 1
+  fixtures, then feeds each one's raw OCR text to `QWEN3_4B_INST_Q4_K_M`
+  (the model this track's plan budgets for the real pipeline, not the 1B
+  hello-world one) via `completion({ responseFormat: { type: "json_schema",
+  ... } })` — GBNF-constrained decoding, so output is always valid JSON
+  matching `ExtractedData`, no markdown-fence stripping needed. Writes raw
+  input/output per receipt to `fixtures/extraction-results.md`.
+- `extractionConfident` is `avg OCR confidence >= 0.5 AND proveedor/monto/
+  categoria all non-null` — same threshold Fase 1 used for the OCR model's
+  own `lowConfidenceThreshold`.
+- **Result: 4/5 correct** (proveedor/fecha/monto/categoria/items all sane);
+  the degraded 5th correctly comes back all-`null` with
+  `extractionConfident: false` — same confidence gate working end to end
+  from image to structured data.
+- **Two known accuracy gaps, not yet fixed:**
+  - `03-publicidad-meta-ads.png` extracted `monto: 59` instead of 65000 —
+    the LLM didn't hallucinate, it faithfully read a genuinely garbled OCR
+    token (`CRC 000 ' 59` in the Fase 1 raw text). The gap is upstream in
+    OCR, not in the extraction step.
+  - Proveedor names come back close-but-not-exact to
+    `reglas_negocio.json`'s `proveedores_autorizados` list (e.g. `"MAYORISTA
+    XYZ"` vs `"Proveedor Mayorista XYZ"`, `"Meta"` vs `"Meta Ads"`).
+    `rulesEngine.ts` does exact `Set.has()` matching today, so this would
+    misfire a real authorized vendor into `"revisar"`. Needs either a
+    normalization/fuzzy-match step before the rules engine, or a prompt
+    tweak to copy the proveedor string verbatim — not decided yet.
+- Still not wired into `/api/receipts` — this script is fixtures-only, same
+  as Fase 1's `qvac:ocr-test`.
